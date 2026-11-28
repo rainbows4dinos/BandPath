@@ -8,6 +8,7 @@ on:
     paths:
       - ".github/workflows/schema-export.yml"
       - "package.json"
+      - ".gitignore"
 
 jobs:
   export:
