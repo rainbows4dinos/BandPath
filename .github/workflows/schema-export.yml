@@ -1,5 +1,5 @@
 # One-time, for #389, removed before merging: builds the local database from
-# the migrations, exports supabase/schemas/ and regenerates the types, checks
+# the migrations, exports supabase/schemas/, checks
 # the round trip, and commits the result to this branch.
 name: Schema export (#389)
 
@@ -7,6 +7,7 @@ on:
   pull_request:
     paths:
       - ".github/workflows/schema-export.yml"
+      - "package.json"
 
 jobs:
   export:
@@ -27,23 +28,19 @@ jobs:
       - run: supabase start -x realtime,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - name: Export the schema
         run: |
-          supabase db schema declarative generate --local --overwrite --strict-coverage
+          npm run db:schema -- --strict-coverage
           find supabase/schemas -type d | sort | while read d; do echo "$(find "$d" -maxdepth 1 -type f | wc -l) $d"; done
       - name: Round trip writes nothing
         run: |
-          supabase db schema declarative sync --no-apply --name round_trip
+          npm run db:sync -- round_trip
           if [ -n "$(git status --porcelain supabase/migrations)" ]; then
             git status --porcelain supabase/migrations
             exit 1
           fi
-      - name: Regenerate the types, formatted
-        run: |
-          npm run db:types
-          git diff --stat src/lib/supabase/database.types.ts
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add supabase/schemas src/lib/supabase/database.types.ts
-          git commit -m "Export supabase/schemas and regenerate types (#389)" || echo "nothing to commit"
+          git add -A supabase/schemas
+          git commit -m "Export supabase/schemas, public and private (#389)" || echo "nothing to commit"
           git push
