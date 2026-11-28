@@ -29,8 +29,6 @@ CREATE OR REPLACE FUNCTION public.directory_page (
   STABLE
   SET search_path TO ''
   AS $function$
--- drift test, reverted next commit
-
   with params as (
     select
       least(greatest(coalesce(p_limit, 48), 1), 200) as lim,
