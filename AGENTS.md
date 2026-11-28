@@ -10,7 +10,7 @@ Read [README.md](README.md) for current scope and delivery targets. For schema, 
 - RLS lets a user see every workspace they belong to, so app queries also filter by the current workspace (`.eq("workspace_id", …)`, using `requireWorkspaceId()` or `getMembership()`). Lookups by id are scoped too.
 - Keep service-role keys, database credentials, real contact lists, and private notes out of source, fixtures, logs, and built assets. Use fictional sample data.
 - Preserve outreach history when updating next actions. Keep Homie status independent of relationship stage.
-- Keep database changes in versioned migrations when database implementation begins.
+- Make schema changes in `supabase/schemas/` and generate the migration with `npm run db:sync -- <name>`; don't write schema migrations by hand. Data changes (backfills, buckets) stay hand-written migrations. New functions revoke `anon` explicitly. See README > Database > Changing the schema.
 
 ## Working process
 

@@ -160,11 +160,28 @@ CI runs them on every pull request against a production build (the `smoke` job).
 
 ## Database
 
-The schema lives in `supabase/migrations/`. Every private table carries a `workspace_id`, and Row Level Security only lets members of that workspace read or write it. What a band keeps to itself about a record (status, played together, notes, email, phone, and whether it archived it) lives in `connection_band_details`, one row per band and record, apart from the record itself. That's the groundwork for a directory every band shares (#181). Each record also says whether its band keeps it private (`keep_private`): people start private, everything else shared, and a band reviews this in Band Settings > What You Share or on each record. Catalog numbers (BND-0042) come from one series for every band, so no two records share one. The directory lists every band's shared records alongside your own, each with your band's own layer (status, notes, contacts, plans, outreach, archive). Only the band that added a record can change it; another band's record opens read-only, marked with who shared it. Scenes and connections between records stay per band for now. Signing in does not grant access; a member has to invite you.
+The schema lives in `supabase/schemas/`, one file per table, function, type, and policy, always the current version (#389). Migrations in `supabase/migrations/` are what deploys, and most are generated from those files. Every private table carries a `workspace_id`, and Row Level Security only lets members of that workspace read or write it. What a band keeps to itself about a record (status, played together, notes, email, phone, and whether it archived it) lives in `connection_band_details`, one row per band and record, apart from the record itself. That's the groundwork for a directory every band shares (#181). Each record also says whether its band keeps it private (`keep_private`): people start private, everything else shared, and a band reviews this in Band Settings > What You Share or on each record. Catalog numbers (BND-0042) come from one series for every band, so no two records share one. The directory lists every band's shared records alongside your own, each with your band's own layer (status, notes, contacts, plans, outreach, archive). Only the band that added a record can change it; another band's record opens read-only, marked with who shared it. Scenes and connections between records stay per band for now. Signing in does not grant access; a member has to invite you.
 
 History is kept, not overwritten: connections are archived instead of deleted (merged duplicates are hidden for 30 days, then deleted, with everything they held moved to the one kept), status changes are logged, replacing a next action closes the old one (`set_next_action`), and outreach entries can only be changed by their author.
 
 Saves that touch several tables run as one database function, so they either fully land or change nothing: `save_connection` (the connection, its town, links, and scenes) and `create_linked_connection` (adding someone new as a member, label, or related band).
+
+### Changing the schema
+
+Edit the file in `supabase/schemas/` (for example `public/functions/directory_page.sql`), then write the migration from it:
+
+```bash
+npm run db:start                   # if it isn't running
+npm run db:sync -- directory_town  # writes supabase/migrations/<timestamp>_directory_town.sql
+npm run db:reset && npm run db:test
+```
+
+Read the migration it writes before committing both. A few things to know:
+
+- **Data changes are still hand-written.** Backfills, storage buckets, and place data can't live in schema files. Use `npm run db:migration -- <name>` for those, or add the backfill to the bottom of a generated migration.
+- **New functions need an explicit `anon` revoke.** Supabase gives `anon`, `authenticated`, and `service_role` access to every new function in `public`. End the function's file with `REVOKE ALL ON FUNCTION ... FROM PUBLIC, "anon";` (the existing files show the pattern), and check the generated migration's grants.
+- **CI checks they agree.** The `database` job fails if sync would write a migration, which means a schema file and the migrations disagree. Changes made in the Supabase dashboard aren't seen at all, so make them here.
+- `npm run db:schema` rewrites `supabase/schemas/` from the local database. Run it after `db:reset` if the files ever need rebuilding.
 
 ### Pushing to the hosted project
 
