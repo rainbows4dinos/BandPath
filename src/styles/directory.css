@@ -1,0 +1,698 @@
+/* Page width, the Directory bar and filters, row and card details, status headings, search, the side nav, type tabs. */
+
+@layer components {
+  /* Page width. The app shell spans the window, with gutters that grow on
+     wider screens, so the directory and Boards can use the room. Reading and
+     form pages hold a measure instead, left-aligned with the logo. */
+  .page-gutter {
+    --gutter: 16px;
+    padding-inline: var(--gutter);
+    @media (width >= 48rem) {
+      --gutter: 24px;
+    }
+    @media (width >= 80rem) {
+      --gutter: 32px;
+    }
+  }
+
+  /* Directory controls: type tabs, layout, Add, search, and filters in one bar,
+     pinned to the top of the window while the list scrolls. It runs edge to
+     edge (back out through the gutter) on solid ground so rows slide under
+     it, with a hairline underneath once it pins. Phones pin only the
+     search row (and the filters, when open); the type tabs scroll away. */
+  .directory-bar,
+  .bar-search {
+    --bar-pad: 12px;
+  }
+  .directory-bar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+    gap: 12px;
+    /* Phones: let the search row stick to the page, not to this box. Views,
+       search, and Add stack in the page column. */
+    @media (width < 48rem) {
+      display: contents;
+    }
+    @media (width >= 48rem) {
+      position: sticky;
+      /* Under the pinned header; -1px so PinWatch sees a pixel tucked under it. */
+      top: calc(var(--header-h) - 1px);
+      z-index: 10;
+      margin-inline: calc(-1 * var(--gutter));
+      padding: var(--bar-pad) var(--gutter);
+    }
+  }
+  .bar-search {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    @media (width < 48rem) {
+      position: sticky;
+      /* Under the pinned header; -1px so PinWatch sees a pixel tucked under it. */
+      top: calc(var(--header-h) - 1px);
+      z-index: 10;
+      margin-inline: calc(-1 * var(--gutter));
+      /* The bar's padding stands in for part of the page gap above it. */
+      margin-top: -12px;
+      padding: var(--bar-pad) var(--gutter);
+    }
+  }
+  /* Ground and a bottom rule only while pinned (PinWatch sets data-pinned);
+     at rest the bar sits on the dot grid like the rest of the page. */
+  /* Figma Directory Bar (#122). Type tabs and Add on top; search, Filters
+     and Cards/List under them, with the filter fields opening below. From
+     1280 the filter fields sit in the search row and Filters goes away. */
+  .bar-views {
+    grid-area: 1 / 1;
+  }
+  .bar-add {
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+  .directory-bar > .bar-search {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+  /* Measured on the directory, not the window: beside the quick view the
+     list is narrower, so the bar keeps its two-row layout (#126). 76rem is
+     the list at a 1280 window (80rem less two 32px gutters). */
+  @container directory (width >= 76rem) {
+    .directory-bar {
+      grid-template-columns: auto auto 1fr auto;
+      align-items: center;
+    }
+    .bar-views {
+      grid-area: 1 / 1 / 2 / 4;
+      justify-self: start;
+    }
+    /* Spans the 1fr column too, so a long "Add Connection" doesn't widen
+       the Cards/List column and leave a gap after the filters. */
+    .bar-add {
+      grid-area: 1 / 3 / 2 / 5;
+    }
+    /* The search form and its row step aside so their parts sit in the
+       bar's grid: search, the filter fields, then Cards/List on the right. */
+    .directory-bar > .bar-search,
+    .directory-bar .bar-row {
+      display: contents;
+    }
+    .directory-bar .search-field {
+      grid-area: 2 / 1;
+      width: 20rem;
+    }
+    .directory-bar .bar-filters {
+      display: none;
+    }
+    .directory-bar .bar-panel,
+    .directory-bar .bar-panel-closed {
+      display: block;
+      grid-area: 2 / 2 / 3 / 4;
+    }
+    .directory-bar .bar-after {
+      grid-area: 2 / 4;
+    }
+  }
+  /* Search, Filters, and Cards/List. Its layout lives here, not in utility
+     classes, so the 1280 rule above can turn it into display: contents. */
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .bar-panel-closed {
+    display: none;
+  }
+  /* Phones: the filters are a sheet from the bottom of the screen, opened
+     by Filters (FilterDisclosure), over a scrim. Its title, extras, and
+     buttons are phone-only. */
+  .sheet-head,
+  .sheet-extra,
+  .sheet-foot,
+  .sheet-backdrop {
+    @media (width >= 40rem) {
+      display: none;
+    }
+  }
+  @media (width < 40rem) {
+    .bar-panel:not(.bar-sheet-open) {
+      display: none;
+    }
+    .bar-sheet-open {
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-height: 85dvh;
+      overflow-y: auto;
+      padding: 16px var(--gutter) calc(16px + env(safe-area-inset-bottom));
+      border-top: var(--stroke-strong) solid var(--color-border-strong);
+      background: var(--color-bg-surface);
+      outline: none;
+    }
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 49;
+      background: rgb(20 20 20 / 0.4);
+    }
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sheet-extra {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-top: 16px;
+      border-top: var(--stroke-hair) solid var(--color-border-subtle);
+    }
+    .sheet-foot {
+      position: sticky;
+      bottom: calc(-16px - env(safe-area-inset-bottom));
+      display: flex;
+      gap: 12px;
+      margin: 0 calc(-1 * var(--gutter)) calc(-16px - env(safe-area-inset-bottom));
+      padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom));
+      border-top: var(--stroke-hair) solid var(--color-border-subtle);
+      background: var(--color-bg-surface);
+    }
+  }
+  /* A tag that's a toggle (quick instruments on Add Member, #140): ink when on. */
+  .tag-button {
+    cursor: pointer;
+  }
+  .tag-button:hover {
+    background: var(--color-bg-hover);
+  }
+  .tag-button[aria-pressed="true"] {
+    background: var(--color-bg-inverse);
+    color: var(--color-text-inverse);
+  }
+  /* The "Also mark their members?" offer (#124): ink checkboxes, like Choice. */
+  .offer-list input {
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: var(--color-accent-primary);
+  }
+  /* A row or card's detail line (#122): members, bands, a note. Mono/Small,
+     secondary, two lines at most. */
+  .detail-line {
+    font-family: var(--type-mono);
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--color-text-secondary);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  /* The filter fields: one to a row on phones (Figma), four from tablet, and in the
+     search row from 1280 (status 220px; scene, town, and plays split the rest). */
+  .filter-fields {
+    display: grid;
+    gap: 12px;
+    @media (width >= 40rem) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @media (width >= 48rem) {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    }
+    @container directory (width >= 76rem) {
+      display: flex;
+      align-items: center;
+      & > .filter-status {
+        flex: none;
+        width: 13.75rem;
+      }
+      /* Scene, town, and plays share what's left of the row, 128px at least. */
+      & > :not(.filter-status, .choice, .sr-only) {
+        flex: 1 1 8rem;
+        min-width: 8rem;
+      }
+    }
+  }
+  /* Venues add Ages, Capacity, and Space (#262): five fields after status,
+     so search and each field give a little to keep one row at 1280. */
+  @container directory (width >= 76rem) {
+    .directory-bar:has(.filter-fields-venues) .search-field {
+      width: 13rem;
+      /* No room for the Enter keycap; the placeholder fits without it. */
+      & > .search-hint {
+        display: none;
+      }
+      & > .field:placeholder-shown {
+        padding-right: 12px;
+      }
+    }
+    .filter-fields-venues > :not(.filter-status, .choice, .sr-only) {
+      min-width: 7rem;
+    }
+  }
+  /* Status headings (Homies, Both Down…) pin under the pinned bar, each
+     within its own section, so the next one pushes it away. --bar-h is the
+     bar's height (StickyGroups). Pinned, they float like a detail page's
+     pinned actions: 12px under the bar, lifted (Shadow/Soft), with the
+     count joined on as a box so it reads over the cards. No strip. */
+  .group-head {
+    position: sticky;
+    top: calc(var(--header-h) - 1px + var(--bar-h, 0px) + var(--space-md));
+    z-index: 9;
+    align-self: flex-start;
+  }
+  .group-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5ch;
+  }
+  .group-head[data-pinned] .group-chip {
+    gap: 0;
+    box-shadow: var(--shadow-soft);
+  }
+  .group-head[data-pinned] .group-count {
+    display: inline-flex;
+    align-items: center;
+    height: 20px; /* the tag's */
+    line-height: 1;
+    padding-inline: 8px;
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    border-left: 0;
+    background: var(--color-bg-surface);
+  }
+  :is(.directory-bar, .bar-search)[data-pinned] {
+    background: var(--color-bg-ground);
+    box-shadow: inset 0 calc(-1 * var(--stroke-hair)) 0 var(--color-border-strong);
+  }
+  /* Search field with its icon inside, on the left. Enter searches. */
+  .search-field {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 20rem;
+    @media (width < 40rem) {
+      max-width: none;
+    }
+  }
+  /* Search on Home goes wider than the Directory bar's: it's the page's
+     way in. */
+  .home-search > .search-field {
+    max-width: 32rem;
+  }
+  .search-field > svg {
+    position: absolute;
+    top: 50%;
+    left: 13px;
+    translate: 0 -50%;
+    color: var(--color-text-secondary);
+    pointer-events: none;
+  }
+  /* Figma Search Field (Field with Show Icon L, Show Key Hint, Show Clear):
+     12px side padding (space/md), 4px gaps (space/xs), 16px icons, 42px
+     keycap, all inside the 1px border. Text starts 12 + 16 + 4 = 32 in
+     from the border and stops 12 + 42 + 4 = 58 from it. */
+  .search-field > .field {
+    width: 100%;
+    padding-left: 32px;
+    padding-right: 58px;
+  }
+  .search-field:has(.search-clear) > .field:not(:placeholder-shown) {
+    padding-right: 82px;
+  }
+  /* The hint stands in for the browser's clear button. */
+  .search-field > .field::-webkit-search-cancel-button {
+    appearance: none;
+  }
+  /* An [ENTER] keycap pinned inside the right edge: Enter searches. */
+  /* Keyboard Hint; text is Mono/Hint (10px, 5%, uppercase). */
+  .search-hint {
+    position: absolute;
+    top: 50%;
+    right: 13px;
+    translate: 0 -50%;
+    pointer-events: none;
+  }
+  /* Figma Keyboard Hint: 16 tall, 4px each side inside the border, the
+     text trimmed to its cap height. Also the keys on Help. */
+  .search-hint,
+  .keycap {
+    display: inline-flex;
+    align-items: center;
+    height: 16px;
+    padding: 0 4px;
+    border: var(--stroke-hair) solid var(--color-border-subtle);
+    /* The one rounded thing: a keycap (decided Nov 5). */
+    border-radius: 2px;
+    font-family: var(--type-mono);
+    font-size: 10px;
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+  }
+
+  /* With a value, the keycap moves left and the clear button takes the edge. */
+  .search-field:has(> .field:not(:placeholder-shown)) > .search-hint {
+    right: 37px;
+  }
+  .search-clear {
+    position: absolute;
+    top: 50%;
+    right: 9px;
+    translate: 0 -50%;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    color: var(--color-text-secondary);
+  }
+  /* No Enter key to point at on a touchscreen: the keyboard's Search does it. */
+  @media (hover: none) {
+    .search-field > .search-hint {
+      display: none;
+    }
+    .search-field > .field {
+      padding-right: 12px;
+    }
+    .search-field:has(.search-clear) > .field:not(:placeholder-shown) {
+      padding-right: 40px;
+    }
+  }
+  .search-clear:hover {
+    color: var(--color-text-primary);
+  }
+  .search-field > .field:placeholder-shown ~ .search-clear {
+    display: none;
+  }
+
+  /* Every page but the directory: one centered column. */
+  .page-measure {
+    width: 100%;
+    max-width: 56rem;
+    margin-inline: auto;
+  }
+
+  /* Long pages (About, Help) with "On this page" beside them from 64rem. */
+  .side-nav-layout {
+    width: 100%;
+    max-width: calc(56rem + 14rem);
+    margin-inline: auto;
+  }
+  .side-nav {
+    display: none;
+  }
+  @media (width >= 64rem) {
+    .side-nav-layout {
+      display: grid;
+      grid-template-columns: 11rem minmax(0, 56rem);
+      column-gap: 3rem;
+      align-items: start;
+    }
+    .side-nav {
+      position: sticky;
+      top: var(--side-nav-top, 32px);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+  }
+  .side-nav ul {
+    display: flex;
+    flex-direction: column;
+    border-left: var(--stroke-hair) solid var(--color-border-subtle);
+  }
+  .side-nav a {
+    display: block;
+    margin-left: -1px;
+    padding: 6px 0 6px var(--space-md);
+    border-left: 2px solid transparent;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--color-text-secondary);
+  }
+  .side-nav a:hover {
+    color: var(--color-text-primary);
+  }
+  .side-nav a[aria-current] {
+    border-left-color: var(--color-text-primary);
+    color: var(--color-text-primary);
+    font-weight: 600;
+  }
+  .inline-nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+  }
+  .inline-nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm) var(--space-lg);
+  }
+  /* The side nav takes over from 64rem. After the rules above, so it wins. */
+  @media (width >= 64rem) {
+    .inline-nav {
+      display: none;
+    }
+  }
+  /* In the app, below the sticky header. */
+  .side-nav-layout.in-app,
+  body:has(.app-header) .side-nav-layout {
+    --side-nav-top: calc(var(--header-h) + 32px);
+  }
+
+  /* Cards fill the row: as many 280px-minimum columns as fit. */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(17.5rem, 100%), 1fr));
+    gap: 24px;
+  }
+
+  .segmented {
+    display: inline-flex;
+    flex-wrap: wrap;
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    background: var(--color-bg-surface);
+    width: fit-content;
+    max-width: 100%;
+  }
+  .segmented > * {
+    display: inline-flex;
+    align-items: center;
+    min-height: calc(var(--control-height) - 2px);
+    padding: 0.25rem 0.75rem;
+    font-family: var(--type-mono);
+    /* Mono/Body */
+    font-size: 14px;
+    line-height: 20px;
+  }
+  /* Dividers sit on the left of every segment after the first, so no
+     segment overlaps its neighbor or the outer border. */
+  .segmented > * + * {
+    border-left: var(--stroke-hair) solid var(--color-border-strong);
+  }
+  @media (max-width: 480px) {
+    .segmented > * {
+      padding: 0.25rem 0.5rem;
+      font-size: 12px;
+    }
+  }
+  /* Figma Segment, Icon Only: a 16px icon with 12px each side, 40 wide. */
+  .segmented > .segment-icon {
+    justify-content: center;
+    width: 40px;
+    padding-inline: 0;
+  }
+  .segmented > *:hover {
+    background: var(--color-bg-hover);
+  }
+  .segmented > [aria-current="page"],
+  .segmented > .type-more[open] {
+    background: var(--color-bg-inverse);
+    color: var(--color-text-inverse);
+  }
+  /* Type tabs (#122). Phones show three and put the rest behind ⋮ (Figma
+     Segment, Icon Only), a menu of links with their counts. */
+  .type-tabs > a {
+    gap: 1ch;
+  }
+  /* Phones: the tabs span the column, like the search row under them. */
+  @media (width < 40rem) {
+    .type-tabs {
+      display: flex;
+      flex-wrap: nowrap;
+      width: 100%;
+    }
+    .type-tabs > a {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+  }
+  /* Figma: the icon sits a little closer to its label than the count. */
+  .type-tab-icon {
+    flex: none;
+    /* Figma Segment: 4px from icon to label (the tab's gap is 1ch). */
+    margin-right: calc(4px - 1ch);
+    /* The narrowest phones: words only, so the tabs and ⋮ stay on one row. */
+    @media (width < 23.5rem) {
+      display: none;
+    }
+  }
+  /* Under 360px "Labels & more" says "Labels", so four tabs still fit. */
+  .tab-long {
+    @media (width < 22.5rem) {
+      display: none;
+    }
+  }
+  .type-more {
+    position: relative;
+    padding: 0;
+    @media (width >= 56rem) {
+      display: none;
+    }
+  }
+  /* Under 900px all five tabs and Add don't fit on one row, so Labels and
+     All (or whichever two aren't picked) move into the ⋮ menu. */
+  .type-tab-overflow {
+    @media (width < 56rem) {
+      display: none;
+    }
+  }
+  .type-more > summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    min-height: inherit;
+    height: 100%;
+    list-style: none;
+    cursor: pointer;
+  }
+  .type-more > summary::-webkit-details-marker {
+    display: none;
+  }
+  /* Split Add: one listing, or the chevron for Import a Spreadsheet. A paper
+     hairline divides the two halves. */
+  .add-split {
+    display: inline-flex;
+    position: relative;
+  }
+  .add-split > .button-primary {
+    flex: 1;
+  }
+  .add-more > summary {
+    height: 100%;
+    padding-inline: 8px;
+    border-left-color: var(--color-bg-surface);
+    list-style: none;
+    cursor: pointer;
+  }
+  .add-more > summary::-webkit-details-marker {
+    display: none;
+  }
+  .add-more[open] > summary {
+    background: var(--color-bg-surface);
+    color: var(--color-text-primary);
+    border-left-color: var(--color-border-strong);
+  }
+  .type-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: -1px;
+    z-index: 20;
+    min-width: 12.5rem;
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    background: var(--color-bg-surface);
+    color: var(--color-text-primary);
+    box-shadow: var(--shadow-hard);
+  }
+  .type-menu li + li {
+    border-top: var(--stroke-hair) solid var(--color-border-subtle);
+  }
+  .type-menu a {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: var(--control-height);
+    /* 12px (space/md), like a Field. */
+    padding: 0 12px;
+  }
+  .type-menu a:hover {
+    background: var(--color-bg-hover);
+  }
+  /* Tone=Secondary: a quieter selected state for settings that sit beside
+     the main choice (List/Cards next to the views). Paper stays paper; the
+     pick gets ink text and a 2px ink underline, the rest go muted. */
+  .segmented-secondary > * {
+    color: var(--color-text-secondary);
+  }
+  .segmented-secondary > [aria-current="page"] {
+    position: relative;
+    background: var(--color-bg-surface);
+    color: var(--color-text-primary);
+  }
+  /* The underline stays inside the segment's own box, clear of the dividers. */
+  .segmented-secondary > [aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: var(--color-border-strong);
+  }
+
+  /* Tag (Figma Tag): mono caption in a box. Status colors from the plates. */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    border-radius: 0;
+    /* Figma Tag: fixed 20 tall, 8px (space/sm) each side inside the border. */
+    height: 20px;
+    padding: 0 8px;
+    /* Mono/Caption (Regular, even inside a .label heading) */
+    font-family: var(--type-mono);
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    line-height: 16px;
+    /* Plain tags (No status) sit on white, so they read over cards. */
+    background: var(--color-bg-surface);
+  }
+  .tag-homies {
+    background: var(--color-status-homie);
+  }
+  .tag-prospect {
+    background: var(--color-status-prospect);
+  }
+  .tag-lets_play {
+    background: var(--color-status-lets-play);
+  }
+  .tag-ink,
+  .tag-avoid {
+    background: var(--color-status-avoid);
+    color: var(--color-text-inverse);
+  }
+
+  /* Connection card (Figma Connection Card): a print over a meta box, both
+     straight; the whole card is one link. */
+  .connection-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+  }
+  .card-print {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 300 / 230;
+    overflow: hidden;
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    background: var(--color-bg-photo-paper);
+  }
+}

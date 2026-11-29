@@ -1,0 +1,130 @@
+/* Tokens: the Figma variables (colors, spacing, type, effects) and their Tailwind names. */
+
+/* ---------------------------------------------------------------------------
+   Seeens tokens, phase 1. Source of truth: Figma "Seeens" > Components page
+   https://www.figma.com/design/QKSF4MTanGHlnbNvmUKDX0/Seeens?node-id=9-2
+   (variables: Primitives, Color/Paper, Spacing; text and effect styles).
+   Names mirror the Figma variables so the two stay easy to diff.
+   --------------------------------------------------------------------------- */
+:root {
+  /* Primitives */
+  --ink-900: #141414;
+  --ink-600: #5d5d58;
+  --paper-50: #f8f7f3;
+  --paper-photo: #fbfaf5;
+  --ground-200: #e4e4df;
+  --ground-300: #c9c9c2;
+  --ground-dot: #b9b9b2;
+  --plate-cyan: #00b4e6;
+  --plate-magenta: #ff40a6;
+  --plate-yellow: #ffe500;
+  --stock-pink: #f7c8dc;
+  --stock-mint: #c9eddc;
+  --stock-lilac: #dcd2f6;
+  --stock-butter: #fbeeaa;
+
+  /* Color (Paper mode). Names match the Figma variables' code syntax. */
+  --red-error: #b0002a;
+  --color-bg-ground: var(--ground-200);
+  --color-bg-surface: var(--paper-50);
+  --color-bg-photo-paper: var(--paper-photo);
+  --color-bg-inverse: var(--ink-900);
+  --color-text-primary: var(--ink-900);
+  --color-text-secondary: var(--ink-600);
+  --color-text-inverse: var(--paper-50);
+  --color-text-error: var(--red-error); /* 6.4:1 on paper; errors also say "Error:" */
+  --color-border-strong: var(--ink-900);
+  --color-border-subtle: var(--ground-300);
+  --color-border-error: var(--red-error);
+  /* Borders on ink (the profile panel's fold button). */
+  --color-border-inverse: var(--paper-50);
+  --color-pattern-dot: var(--ground-dot);
+  --color-plate-cyan: var(--plate-cyan);
+  --color-plate-magenta: var(--plate-magenta);
+  --color-plate-yellow: var(--plate-yellow);
+  /* Primary accent is ink. Color is saved for highlights and tags. */
+  --color-accent-primary: var(--ink-900);
+  /* Hover on paper controls: a quiet step toward the ground. */
+  --color-bg-hover: var(--ground-200);
+  /* Rows and cards lift off the page on hover or when open (#157). */
+  --color-bg-raised: var(--paper-photo);
+  --color-status-homie: var(--plate-magenta);
+  --color-status-prospect: var(--plate-cyan);
+  --color-status-lets-play: var(--plate-yellow);
+  --color-status-avoid: var(--ink-900);
+  --color-stock-pink: var(--stock-pink);
+  --color-stock-mint: var(--stock-mint);
+  --color-stock-lilac: var(--stock-lilac);
+  --color-stock-butter: var(--stock-butter);
+  /* Focus: the ink outline carries the 3:1 contrast; magenta glow is decoration. */
+  --color-focus-outline: var(--ink-900);
+  --color-focus-glow: var(--plate-magenta);
+
+  /* Spacing and strokes */
+  --space-none: 0px;
+  --space-2xs: 2px;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+  --space-section: 72px;
+  --stroke-hair: 1px;
+  --stroke-strong: 1.5px;
+  --radius-none: 0px;
+  /* Standard control height: fields, buttons, choices, segments. */
+  --control-height: 36px;
+  /* Small controls (#311): a select or button inside a row of text. */
+  --control-height-sm: 28px;
+  --menu-motion: 300ms ease-in-out;
+
+  /* Type families (Figma text styles: Display/*, UI/Nav, Mono/*, Hand/Note) */
+  --type-display: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --type-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --type-hand: "Reenie Beanie", cursive;
+
+  /* Effects */
+  /* Shadow/Hard: the ink shadow, with a 1px sliver of paper between it and
+     the box so the two read as separate (Figma's second drop). */
+  --shadow-hard: 1px 1px 0 0 var(--paper-photo), 5px 5px 0 0 var(--ink-900);
+  --shadow-photo: 0 3px 6px 0 rgb(0 0 0 / 0.22);
+  /* Shadow/Soft: a lighter Shadow/Hard for lifted rows. */
+  --shadow-soft: 4px 4px 0 0 rgb(20 20 20 / 0.3);
+  /* The pinned App Header: 16 + 36 (a control) + 16. Sticky things below it
+     pin under it. */
+  --header-h: 68px;
+  /* The quick view panel beside the directory (#126). */
+  --quick-view-w: 30rem;
+  /* The same shadow measured from a row nudged 2px up and left. */
+  --shadow-soft-nudged: 6px 6px 0 0 rgb(20 20 20 / 0.3);
+  --misregister-cyan: 2px 1px 0 var(--plate-cyan);
+}
+
+/* Map tokens into Tailwind utilities (bg-surface, text-muted, border-line…).
+   Corners are square everywhere. */
+@theme inline {
+  --color-background: var(--color-bg-ground);
+  --color-surface: var(--color-bg-surface);
+  --color-inverse: var(--color-bg-inverse);
+  --color-foreground: var(--color-text-primary);
+  --color-muted: var(--color-text-secondary);
+  --color-line: var(--color-border-subtle);
+  --color-strong: var(--color-border-strong);
+  --color-error: var(--color-text-error);
+  --color-cyan: var(--plate-cyan);
+  --color-magenta: var(--plate-magenta);
+  --color-yellow: var(--plate-yellow);
+  --color-accent: var(--color-accent-primary);
+
+  --font-display: var(--type-display);
+  --font-mono: var(--type-mono);
+  --font-hand: var(--type-hand);
+
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-full: 0;
+}

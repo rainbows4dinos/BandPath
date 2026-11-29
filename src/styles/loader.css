@@ -1,0 +1,165 @@
+/* Busy: the metronome. */
+
+/* ---------------------------------------------------------------------------
+   Busy: the metronome (Figma: Metronome Loader, Page Loader). The dial swings
+   45° each way at 120 BPM; the dots keep time with it.
+   --------------------------------------------------------------------------- */
+@layer components {
+  .metronome {
+    display: block;
+    flex: none;
+  }
+  .metronome-face {
+    fill: var(--color-bg-raised);
+  }
+  .metronome-ink {
+    fill: var(--color-text-primary);
+  }
+  .metronome-dial {
+    transform-box: view-box;
+    transform-origin: 20px 27px;
+    animation: metronome-swing 1s cubic-bezier(0.364, 0, 0.636, 1) infinite;
+  }
+
+  .page-loader {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding-block: 48px;
+  }
+  .page-loader-label {
+    font-family: var(--type-mono);
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--color-text-primary);
+  }
+  /* Full shorthand on each: a name-less shorthand builds to a zero duration. */
+  .page-loader-dots span {
+    opacity: 0;
+  }
+  .page-loader-dots span:nth-child(1) {
+    animation: metronome-dot-1 1s linear infinite;
+  }
+  .page-loader-dots span:nth-child(2) {
+    animation: metronome-dot-2 1s linear infinite;
+  }
+  .page-loader-dots span:nth-child(3) {
+    animation: metronome-dot-3 1s linear infinite;
+  }
+  /* One metronome at a time: with a mouse over the page, the pointer carries
+     it, unless this wait began before the mouse was known. */
+  :root[data-mouse]:not([data-page-owns]) .page-loader .metronome {
+    visibility: hidden;
+  }
+
+  .busy-pointer {
+    position: fixed;
+    inset: 0 auto auto 0;
+    z-index: 100;
+    /* It's a popover (to sit above modal dialogs): none of its box. */
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    overflow: visible;
+    pointer-events: none;
+    visibility: hidden;
+    transform: translate(-100px, -100px);
+  }
+  .busy-pointer[data-on] {
+    visibility: visible;
+  }
+  /* The metronome is the pointer while it's out. */
+  :root[data-busy-pointer-on],
+  :root[data-busy-pointer-on] * {
+    cursor: none !important;
+  }
+
+  .nav-loader,
+  .busy-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+  /* Over the old page it needs its own paper, like an old dialog box. */
+  .nav-loader .page-loader,
+  .busy-overlay .page-loader {
+    padding: 16px 24px;
+    background: var(--color-bg-surface);
+    border: 1.5px solid var(--color-border-strong);
+  }
+
+  /* Clicked a link, still waiting: the old page fades back. */
+  :root[data-navigating] main {
+    opacity: 0.4;
+    transition: opacity 0.2s;
+  }
+}
+
+@keyframes metronome-swing {
+  0% {
+    transform: rotate(-45deg);
+  }
+  50% {
+    transform: rotate(45deg);
+  }
+  100% {
+    transform: rotate(-45deg);
+  }
+}
+@keyframes metronome-dot-1 {
+  0% {
+    opacity: 0;
+  }
+  22%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes metronome-dot-2 {
+  0%,
+  19% {
+    opacity: 0;
+  }
+  41%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes metronome-dot-3 {
+  0%,
+  38% {
+    opacity: 0;
+  }
+  60%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .metronome-dial {
+    animation: none;
+  }
+  .page-loader-dots span,
+  .page-loader-dots span:nth-child(n) {
+    animation: none;
+    opacity: 1;
+  }
+  .busy-pointer {
+    display: none;
+  }
+}

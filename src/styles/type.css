@@ -1,0 +1,67 @@
+/* Display type styles, and the rub-down wear on big headings. */
+
+/* Display text styles, named after the Figma styles so they diff cleanly.
+   Utilities (not component classes) so breakpoints work: "display-l sm:display-xl". */
+@utility display-xxl {
+  font-family: var(--type-display);
+  font-weight: 700;
+  font-size: 96px;
+  line-height: 88px;
+  letter-spacing: -0.045em;
+}
+@utility display-xl {
+  font-family: var(--type-display);
+  font-weight: 700;
+  font-size: 52px;
+  line-height: 52px;
+  letter-spacing: -0.045em;
+}
+@utility display-l {
+  font-family: var(--type-display);
+  font-weight: 700;
+  font-size: 36px;
+  line-height: 40px;
+  letter-spacing: -0.045em;
+}
+@utility display-m {
+  font-family: var(--type-display);
+  font-weight: 700;
+  font-size: 28px;
+  line-height: 28px;
+  letter-spacing: -0.045em;
+}
+@utility display-s {
+  font-family: var(--type-display);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 24px;
+  letter-spacing: -0.03em;
+}
+
+/* Rub-down wear on big headings (#62), like handled transfer lettering. The
+   filters live in rub-down.tsx. Display-m and up, plus anything marked
+   .rub-down (the login headline); never a heading holding a link or
+   control. The variant follows where a heading sits (h1 or h2, and which
+   section), so a page wears the same way every visit. Off for print, forced
+   colors, and reduced motion. */
+@media screen and (forced-colors: none) and (prefers-reduced-motion: no-preference) {
+  :is(h1, h2):is(
+      [class*="display-xxl"],
+      [class*="display-xl"],
+      [class*="display-l"],
+      [class*="display-m"],
+      [class*="font-display"]
+    ):not(:has(a, button, input, select, textarea)),
+  .rub-down {
+    filter: url(#rub-0);
+    &:is(h2) {
+      filter: url(#rub-1);
+    }
+    :is(section, div):nth-of-type(2n) > &:is(h2) {
+      filter: url(#rub-2);
+    }
+    :is(section, div):nth-of-type(3n) > &:is(h2) {
+      filter: url(#rub-3);
+    }
+  }
+}

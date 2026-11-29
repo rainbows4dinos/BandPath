@@ -71,7 +71,7 @@ Search by name and filter by status, scene (a bigger scene includes the scenes i
 | Fonts          | Hanken Grotesk and IBM Plex Mono, self-hosted with Fontsource                                                                          |
 | CI             | GitHub Actions: lint, formatting, typecheck, unit tests, a production build, and the pgTAP database tests on every PR and push to main |
 
-Design tokens live in `src/app/globals.css` and mirror the [Seeens Figma file](https://www.figma.com/design/QKSF4MTanGHlnbNvmUKDX0/Seeens?node-id=9-2). See the [design system rules](docs/design-system/rules.md).
+Design tokens live in `src/styles/tokens.css` and mirror the [Seeens Figma file](https://www.figma.com/design/QKSF4MTanGHlnbNvmUKDX0/Seeens?node-id=9-2). Every other style is in `src/styles/`, imported in cascade order by `src/app/globals.css`. See the [design system rules](docs/design-system/rules.md).
 
 Vercel hosts the application. Contact details, notes, and outreach history live in Supabase and are accessible only to authorized members. Browser configuration may contain the Supabase project URL and publishable key; privileged secrets belong outside the frontend and repository.
 

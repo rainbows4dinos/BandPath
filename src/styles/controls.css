@@ -1,0 +1,576 @@
+/* Labels, panels and rows, windows, selects, the combobox, filter fields, the save bar, buttons, choices and checkboxes, segmented controls. */
+
+/* ---------------------------------------------------------------------------
+   Components
+   --------------------------------------------------------------------------- */
+@layer components {
+  /* Mono/Label: form labels, section labels, and button text. Write labels
+     in APA title case ("Search by Name") unless they read as a sentence or
+     question ("Who's on it", "What is it?"). */
+  .label {
+    font-family: var(--type-mono);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+  }
+  /* Mono/Caption: tiny metadata like "BAND". */
+  .caption {
+    font-family: var(--type-mono);
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+  }
+  /* Highlighter swipe behind type (Xerox Lab hero). Color as a highlight,
+     never as text color. */
+  .swipe {
+    background: linear-gradient(
+      transparent 36%,
+      var(--color-plate-magenta) 36%,
+      var(--color-plate-magenta) 76%,
+      transparent 76%
+    );
+    padding-right: 0.04em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .hand {
+    font-family: var(--type-hand);
+    font-size: 30px;
+    line-height: 32px;
+  }
+
+  /* Paper surface: forms, panels, cards, with a 1px ink border. Figma
+     includes borders in layout, so padding starts inside the border, as in
+     plain CSS. */
+  .panel {
+    position: relative;
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    background: var(--color-bg-surface);
+  }
+
+  /* Stacked rows with hairline dividers drawn on top, again adding no
+     height. Replaces divide-y. */
+  .rows > * {
+    position: relative;
+  }
+  .rows > * + *::before,
+  .rule-top::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: var(--stroke-hair);
+    background: var(--color-border-subtle);
+    z-index: 1;
+    pointer-events: none;
+  }
+  .rule-top {
+    position: relative;
+  }
+  .rule-strong::before {
+    background: var(--color-border-strong);
+  }
+  /* Window: the boxed tool look with a hard shadow. */
+  .window {
+    position: relative;
+    border: var(--stroke-strong) solid var(--color-border-strong);
+    background: var(--color-bg-surface);
+    box-shadow: var(--shadow-hard);
+  }
+
+  .field {
+    min-height: var(--control-height);
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    border-radius: 0;
+    background: var(--color-bg-surface);
+    /* Figma Field: 12px (space/md) inside the 1px border. */
+    padding: 0.3125rem 12px;
+    /* Mono/Body, like Figma's Field. */
+    font-family: var(--type-mono);
+    font-size: 14px;
+    line-height: 20px;
+    /* Touch screens: 16px, or iOS zooms the page when a field is focused.
+       Fields only; buttons and other controls never trigger the zoom. */
+    @media (pointer: coarse) {
+      font-size: 16px;
+      line-height: 24px;
+    }
+  }
+  .field[aria-invalid="true"] {
+    border-color: var(--color-border-error);
+    border-width: 2px;
+  }
+  /* Selects: hide the native arrow and draw an ink chevron inset to match
+     the left padding, so it never hugs the border. */
+  select.field {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 32px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23141414' stroke-width='1.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 0.75rem 0.5rem;
+    cursor: pointer;
+  }
+  select.field:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  /* The open list, where the browser lets us style it (customizable select:
+     Chrome and Edge today): the same box as a picker's list (.combo-list),
+     so selects and pickers match open too. Elsewhere it stays the native
+     list. Still a real select: keyboard, screen readers, and forms as is. */
+  @supports (appearance: base-select) {
+    select.field,
+    select.field::picker(select) {
+      appearance: base-select;
+    }
+    select.field {
+      display: flex;
+      align-items: center;
+    }
+    /* The chevron is the background's; it flips while the list is open. */
+    select.field::picker-icon {
+      display: none;
+    }
+    select.field:open {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 6.5l5-5 5 5' fill='none' stroke='%23141414' stroke-width='1.5'/%3E%3C/svg%3E");
+    }
+    select.field::picker(select) {
+      /* 4px from the field, above or below (it flips when there's no room). */
+      margin: 4px 0;
+      max-height: 288px; /* 8 rows */
+      padding: 0;
+      border: var(--stroke-hair) solid var(--color-border-strong);
+      background: var(--color-bg-surface);
+      color: var(--color-text-primary);
+      box-shadow: none;
+    }
+    select.field option {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-height: var(--control-height);
+      padding: 8px 12px;
+      font-family: var(--type-mono);
+      font-size: 14px;
+      line-height: 20px;
+      cursor: pointer;
+    }
+    select.field option:hover,
+    select.field option:focus-visible {
+      background: var(--color-bg-hover);
+      outline: 1px solid var(--color-border-strong);
+      outline-offset: -1px;
+      box-shadow: none;
+    }
+    select.field option:checked {
+      background: transparent;
+      font-weight: 600;
+    }
+    select.field option:checked:hover,
+    select.field option:checked:focus-visible {
+      background: var(--color-bg-hover);
+    }
+    /* The check sits first, 1rem wide, like a picker's. */
+    select.field option::checkmark {
+      width: 1rem;
+      flex: none;
+    }
+    select.field option:disabled {
+      color: var(--color-text-secondary);
+      cursor: default;
+    }
+  }
+
+  /* Combobox (components/combobox.tsx): a field holding picked tags and a
+     borderless text box, with a list underneath. 1 + 3 + 28 + 3 + 1 = 36.
+     Text starts at 1 + 4 + 8 = 13px, like a Field (1px border + 12). */
+  .combo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 4px;
+    cursor: text;
+  }
+  .combo[data-invalid="true"] {
+    border-color: var(--color-border-error);
+    border-width: 2px;
+    padding: 2px 3px;
+  }
+  .combo:focus-within {
+    outline: 2px solid var(--color-focus-outline);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px var(--color-focus-glow);
+  }
+  /* A filter's icon, first in the box (Figma Field, Show Icon L): 12px in
+     from the border (13 from the outer edge), like the search field's. */
+  .combo-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    padding-left: 8px;
+    color: var(--color-text-secondary);
+  }
+  /* The box's 4px gap, less 8 so the text (8px in) starts 4px after the icon. */
+  .combo-icon + * {
+    margin-left: -8px;
+  }
+  /* The one-row bar's filters are narrow: let the text shrink, not wrap
+     under the icon. */
+  .combo:has(> .combo-icon) input {
+    min-width: 3rem;
+  }
+  /* The same for a select: the icon over the box, the text after it. */
+  .field-icon {
+    position: relative;
+    display: block;
+  }
+  .field-icon > svg {
+    position: absolute;
+    top: 50%;
+    left: 13px;
+    translate: 0 -50%;
+    color: var(--color-text-secondary);
+    pointer-events: none;
+  }
+  .field-icon > .field {
+    width: 100%;
+    padding-left: 32px;
+  }
+  .combo input {
+    flex: 1;
+    min-width: 8rem;
+    min-height: 28px;
+    border: 0;
+    background: transparent;
+    padding: 0 8px;
+    font: inherit;
+  }
+  .combo input:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+  .combo-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding-left: 8px;
+    background: var(--color-bg-inverse);
+    color: var(--color-text-inverse);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 16px;
+  }
+  .combo-tag button {
+    width: 28px;
+    height: 28px;
+    font-size: 16px;
+    line-height: 1;
+    color: inherit;
+    cursor: pointer;
+  }
+  .combo-tag button:hover {
+    background: var(--color-text-secondary);
+  }
+  /* The chevron, last in the box: 12px in from the border, like a select's
+     (4px box padding + 8). Flips while the list is open. */
+  .combo-chevron {
+    display: grid;
+    flex: none;
+    place-items: center;
+    align-self: center;
+    width: 12px;
+    height: 28px;
+    margin-left: auto;
+    margin-right: 8px;
+    color: var(--color-text-primary);
+    cursor: pointer;
+  }
+  .combo-chevron[data-open] svg {
+    rotate: 180deg;
+  }
+  .combo-clear {
+    width: 28px;
+    height: 28px;
+    flex: none;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .combo-clear:hover {
+    background: var(--color-bg-hover);
+  }
+  .combo-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 20;
+    max-height: 288px; /* 8 rows */
+    overflow-y: auto;
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    background: var(--color-bg-surface);
+  }
+  .combo-list[hidden] {
+    display: none;
+  }
+  .combo-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: var(--control-height);
+    padding: 8px 12px;
+    font-family: var(--type-mono);
+    font-size: 14px;
+    line-height: 20px;
+    cursor: pointer;
+  }
+  .combo-option[data-active] {
+    background: var(--color-bg-hover);
+    outline: 1px solid var(--color-border-strong);
+    outline-offset: -1px;
+  }
+  .combo-option[aria-selected="true"] {
+    font-weight: 600;
+  }
+  .combo-check {
+    width: 1rem;
+    flex: none;
+  }
+
+  /* Save bar: pinned to the bottom of the screen while the form is in view. */
+  .save-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    margin-inline: -1rem;
+    padding: 12px 1rem calc(12px + env(safe-area-inset-bottom));
+    background: var(--color-bg-ground);
+    /* An inset line, not a border, keeps the bar on the 4pt grid. */
+    box-shadow: inset 0 var(--stroke-hair) 0 var(--color-border-strong);
+  }
+
+  /* Buttons: mono, boxed (Figma Button, text in Mono/Label). Primary is
+     ink; secondary is paper. Hover inverts each one. */
+  .button-primary,
+  .button-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--control-height);
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    border-radius: 0;
+    gap: 6px;
+    /* Figma: 8px padding inside the border, plus the label's own 2px. Icons
+       sit 8px in (see below). */
+    padding: 0.25rem 10px;
+    line-height: 20px;
+    font-family: var(--type-mono);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-text-primary);
+    text-decoration: none;
+  }
+  /* Figma Button with Icon L: the icon 8px in from the border, then 6px
+     (4 + the label's 2) to the label. */
+  :is(.button-primary, .button-secondary):not(.button-icon, .button-icon-phone):has(> svg:first-child) {
+    padding-left: 8px;
+  }
+  .button-primary {
+    background: var(--color-accent-primary);
+    color: var(--color-text-inverse);
+  }
+  .button-secondary {
+    background: var(--color-bg-surface);
+  }
+  .button-primary:hover:not(:disabled) {
+    background: var(--color-bg-surface);
+    color: var(--color-text-primary);
+  }
+  .button-secondary:hover:not(:disabled) {
+    background: var(--color-accent-primary);
+    color: var(--color-text-inverse);
+  }
+  /* Customize Home (#313). An empty row takes no room, except while
+     arranging, when it says it's empty. */
+  .home-section:not([data-editing]):has(> .home-section-body:empty) {
+    display: none;
+  }
+  .home-section[data-editing] {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+    border: var(--stroke-hair) dashed var(--color-border-strong);
+    background: var(--color-bg-surface);
+  }
+  .home-section[data-editing][data-hidden] > .home-section-body {
+    opacity: 0.4;
+  }
+  .home-section[data-dragging] {
+    box-shadow: var(--shadow-soft);
+    outline: 2px solid var(--color-border-strong);
+  }
+  .home-section-body:empty::before {
+    content: attr(data-empty);
+    color: var(--color-text-secondary);
+    font-size: 14px;
+  }
+  .home-section-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .home-section-handle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-height-sm);
+    height: var(--control-height-sm);
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    cursor: grab;
+    touch-action: none;
+  }
+  .home-section[data-dragging] .home-section-handle {
+    cursor: grabbing;
+  }
+  .home-arrange-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  /* Small (#311): for a field or button sitting inline in a row, like a
+     member's status in a Members list. Same type, less padding. Still well
+     over the 24px tap minimum. */
+  .field.control-sm,
+  .button-primary.control-sm,
+  .button-secondary.control-sm {
+    min-height: var(--control-height-sm);
+    padding-block: 0.125rem;
+  }
+  .field.control-sm {
+    padding-inline: 8px;
+  }
+  select.field.control-sm {
+    padding-right: 28px;
+    background-position: right 8px center;
+  }
+  .button-primary.control-sm,
+  .button-secondary.control-sm {
+    padding-inline: 8px;
+  }
+
+  /* Icon-only button (Figma Button, Icon Only=True): a 36px square. Needs
+     an aria-label. */
+  /* Icon-only buttons are locked to 36 x 36 (border included): no padding,
+     and they never grow or shrink in a flex row. .button-icon-phone does
+     the same below 640px, for buttons that drop their label on phones. */
+  .button-icon {
+    flex: none;
+    width: var(--control-height);
+    height: var(--control-height);
+    min-width: var(--control-height);
+    padding: 0;
+  }
+  @media (width >= 40rem) {
+    .button-icon-phone:has(> svg:first-child) {
+      padding-left: 8px;
+    }
+  }
+  @media (width < 40rem) {
+    .button-icon-phone {
+      flex: none;
+      width: var(--control-height);
+      height: var(--control-height);
+      min-width: var(--control-height);
+      padding: 0;
+    }
+  }
+  .button-primary:disabled,
+  .button-secondary:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+  /* Only the button you pressed is working (PressedButton). */
+  .button-primary:disabled[data-pressed],
+  .button-secondary:disabled[data-pressed] {
+    cursor: progress;
+  }
+
+  /* Choice: radio/checkbox as a segment (Figma Segment). Selected flips to
+     ink. The native control stays visible so state never relies on color. */
+  .choice {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: var(--control-height);
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    border-radius: 0;
+    background: var(--color-bg-surface);
+    /* Figma Choice: 8px (space/sm) inside the border. */
+    padding: 0.25rem 8px;
+    font-family: var(--type-mono);
+    /* Mono/Body; checked is Mono/Label */
+    font-size: 14px;
+    line-height: 20px;
+    cursor: pointer;
+  }
+  /* A square box, as in Figma: paper with an ink edge, and an ink check
+     when on. Drawn by hand because native checkboxes round their corners. */
+  .choice input[type="checkbox"] {
+    appearance: none;
+    flex: none;
+    /* Figma Checkbox: 16 square, border included. */
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    border-radius: 0;
+    background: var(--color-bg-surface) center / 12px 10px no-repeat;
+    cursor: pointer;
+  }
+  .choice input[type="radio"] {
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: var(--color-accent-primary);
+  }
+  .choice:has(input[type="radio"]:checked) input {
+    accent-color: var(--paper-50);
+  }
+  .choice input[type="checkbox"]:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+  .choice input[type="checkbox"]:checked {
+    /* Ink (--ink-900); a data URI can't read the variable. */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'%3E%3Cpath d='M1 5.2 4.4 8.5 11 1.5' fill='none' stroke='%23141414' stroke-width='2'/%3E%3C/svg%3E");
+  }
+  .choice:hover {
+    background: var(--color-bg-hover);
+  }
+  .choice:has(input:checked) {
+    background: var(--color-bg-inverse);
+    color: var(--color-text-inverse);
+    font-weight: 500;
+  }
+  /* Upload CSV (#148): a label styled as a button around a hidden file input. */
+  .file-button {
+    cursor: pointer;
+  }
+  .file-button:has(input:focus-visible),
+  .choice:has(input:focus-visible) {
+    outline: 2px solid var(--color-focus-outline);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px var(--color-focus-glow);
+  }
+
+  /* Segmented control (Figma Segmented Control): joined boxes, current
+     one inverted. Used for directory views. */
+}

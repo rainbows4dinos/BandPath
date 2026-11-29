@@ -1,0 +1,698 @@
+/* Home, prints and tape, thumbnails and bulk status, the connection header photo, photo loading, dialogs, the copier, card tilt. */
+
+@layer components {
+  /* Home (#273). Prints: a photo or initials on photo paper, like the
+     card print and the profile thumbnail. */
+  .home-print {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    overflow: hidden;
+    aspect-ratio: 1;
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    background: var(--color-bg-photo-paper);
+  }
+  .home-print img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .home-print-s {
+    width: 40px;
+  }
+  .home-print-s .card-print-initials {
+    font-size: 16px;
+    line-height: 1;
+    color: var(--color-text-muted);
+  }
+  /* The header's, the same size as the profile's thumbnail. */
+  header > .home-print-m,
+  .home-shelf-item > .home-print-m {
+    width: 112px;
+  }
+  .home-print-m .card-print-initials {
+    font-size: 40px;
+  }
+  @media (width < 40rem) {
+    header > .home-print-m {
+      width: 80px;
+    }
+  }
+  /* Up Next and New: rows in a window, the whole row a link. */
+  .home-list {
+    padding: 0 16px;
+  }
+  .home-list > li + li {
+    border-top: var(--stroke-hair) solid var(--color-border-subtle);
+  }
+  .home-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+  }
+  .home-row:hover .font-display {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+  .home-row:focus-visible {
+    outline-offset: 2px;
+  }
+  .home-row-action {
+    max-width: 45%;
+    text-align: right;
+    font-size: 0.875rem;
+  }
+  @media (width < 40rem) {
+    .home-row {
+      flex-wrap: wrap;
+    }
+    .home-row-action {
+      flex-basis: 100%;
+      max-width: none;
+      padding-left: 52px;
+      text-align: left;
+    }
+  }
+  /* A status's people as a row of prints, scrolling sideways when long. */
+  .home-shelf {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scroll-snap-type: x proximity;
+  }
+  .home-shelf > li {
+    flex: none;
+    width: 112px;
+    scroll-snap-align: start;
+  }
+  .home-shelf-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .home-shelf-item:hover .font-medium {
+    text-decoration: underline;
+  }
+
+  /* Display/XL, like Figma's card print initials. */
+  .card-print-initials {
+    font-family: var(--type-display);
+    font-weight: 700;
+    font-size: 52px;
+    line-height: 52px;
+    letter-spacing: -0.045em;
+    color: var(--color-border-subtle);
+  }
+  .card-meta {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-sm);
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    border-top: 0;
+    background: var(--color-bg-surface);
+    padding: var(--space-md);
+  }
+  .card-dates {
+    display: block;
+    border-top: var(--stroke-hair) solid var(--color-border-subtle);
+    padding-top: var(--space-sm);
+  }
+  /* Tape (Figma Tape, #63): a strip with notched ends, multiplied over the
+     print. Decoration only: aria-hidden, and placed so it never covers text
+     or a control. Set the angle per record (Tilt rule). */
+  .tape {
+    position: absolute;
+    width: 92px;
+    height: 28px;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+    background:
+      linear-gradient(104deg, transparent 25%, rgb(255 255 255 / 0.2) 46%, transparent 66%), var(--tape-color);
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      calc(100% - 3px) 16.67%,
+      100% 33.33%,
+      calc(100% - 3px) 50%,
+      100% 66.67%,
+      calc(100% - 3px) 83.33%,
+      100% 100%,
+      0 100%,
+      3px 83.33%,
+      0 66.67%,
+      3px 50%,
+      0 33.33%,
+      3px 16.67%
+    );
+  }
+  /* Clear tape: a faint gray, so it still shows over white paper. */
+  .tape-clear {
+    --tape-color: color-mix(in srgb, var(--ink-900) 9%, transparent);
+  }
+  .tape-yellow {
+    --tape-color: color-mix(in srgb, var(--plate-yellow) 30%, transparent);
+  }
+  .tape-magenta {
+    --tape-color: color-mix(in srgb, var(--plate-magenta) 30%, transparent);
+  }
+  .tape-cyan {
+    --tape-color: color-mix(in srgb, var(--plate-cyan) 30%, transparent);
+  }
+  /* On a card it holds the print's top-right corner, hanging 16px over the
+     top and 10px past the edge (the grid gap and page gutter leave room). */
+  .card-tape {
+    top: -16px;
+    right: -10px;
+  }
+
+  /* A stored photo fills the print; the copier already gave it its look. */
+  .card-print > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* List row thumbnail: a 48px print beside the name. */
+  /* Bulk status (#243): the photo is the checkbox. It shows on hover or
+     focus, on everything once something's selected, and on touch after a
+     long press. A sibling of the listing's link, laid over its photo. */
+  .select-item {
+    position: relative;
+  }
+  .select-slot {
+    position: absolute;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 120ms ease-out;
+  }
+  /* On the top-left corner of the row's thumb (12px in), poking 4px past
+     its edge so it reads as separate from the photo. Above the row even
+     when it lifts on hover, and lifting with it. */
+  .rows .select-slot {
+    z-index: 4;
+    top: 6px;
+    left: 6px;
+    width: 24px;
+    height: 24px;
+    transition:
+      opacity 120ms ease-out,
+      translate 100ms ease-out;
+  }
+  .rows .select-item:hover > .select-slot,
+  .rows .row-link:focus-visible + .select-slot,
+  .rows .row-link[aria-current="true"] + .select-slot {
+    translate: -2px -2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rows .select-slot {
+      transition: none;
+      translate: none !important;
+    }
+  }
+  /* The card's corner. */
+  .card-grid .select-slot {
+    top: 10px;
+    left: 10px;
+    width: 36px;
+    height: 36px;
+  }
+  .select-item:hover .select-slot,
+  .select-slot:has(:focus-visible),
+  .select-slot:has(:checked),
+  [data-selecting] .select-slot {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .select-item:hover .select-slot:not(:has(:checked)) {
+      opacity: 0;
+    }
+    [data-selecting] .select-item .select-slot {
+      opacity: 1;
+    }
+  }
+  .select-mark {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: var(--stroke-strong) solid var(--color-border-strong);
+    background: var(--color-bg-surface);
+  }
+  .rows .select-mark {
+    width: 20px;
+    height: 20px;
+  }
+  .select-slot:has(:checked) {
+    background: var(--color-bg-inverse);
+  }
+  .select-slot:has(:checked) .select-mark {
+    border-color: var(--color-bg-surface);
+    background: var(--color-bg-inverse);
+  }
+  .select-slot:has(:checked) .select-mark::after {
+    content: "";
+    width: 6px;
+    height: 11px;
+    border: solid var(--color-bg-surface);
+    border-width: 0 2.5px 2.5px 0;
+    rotate: 45deg;
+    translate: 0 -1px;
+  }
+  .select-slot:has(:focus-visible) .select-mark {
+    outline: 2px solid var(--color-focus, var(--color-border-strong));
+    outline-offset: 2px;
+  }
+  .card-grid .select-slot:has(:checked),
+  .rows .select-slot:has(:checked) {
+    background: none;
+  }
+  /* Selected: a grey row with an ink edge, or a card with an ink outline. */
+  .select-item:has(.select-slot :checked) > .row-link {
+    background: var(--color-bg-hover);
+    box-shadow: inset 2px 0 0 var(--color-bg-inverse);
+  }
+  .select-item:has(.select-slot :checked) > .connection-card {
+    outline: 3px solid var(--color-border-strong);
+    outline-offset: 2px;
+  }
+  /* No link preview while long-pressing to select on touch. */
+  [data-selecting] .row-link,
+  [data-selecting] .connection-card {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+  /* The bar: floats at the bottom while anything's selected; on phones it
+     runs along the bottom edge. */
+  .select-bar {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    z-index: 35;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: calc(100vw - 32px);
+    padding: 10px 12px;
+    border: var(--stroke-strong) solid var(--color-border-strong);
+    background: var(--color-bg-surface);
+    box-shadow: var(--shadow-hard);
+    translate: -50% 0;
+    white-space: nowrap;
+    @media (width < 40rem) {
+      right: 0;
+      bottom: 0;
+      left: 0;
+      gap: 8px;
+      max-width: none;
+      padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom));
+      border-width: var(--stroke-strong) 0 0;
+      box-shadow: none;
+      translate: none;
+    }
+  }
+  .select-bar-count {
+    padding: 0 4px;
+  }
+  .select-bar-done:empty {
+    display: none;
+  }
+  @media (width < 40rem) {
+    .select-bar-done {
+      position: absolute;
+      bottom: 100%;
+      left: 0;
+      right: 0;
+      padding: 8px var(--gutter);
+      border-top: var(--stroke-hair) solid var(--color-border-subtle);
+      background: var(--color-bg-surface);
+      white-space: normal;
+    }
+  }
+  .select-menu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    min-width: 15rem;
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    background: var(--color-bg-surface);
+    box-shadow: var(--shadow-hard);
+  }
+  .select-menu li + li {
+    border-top: var(--stroke-hair) solid var(--color-border-subtle);
+  }
+  .select-menu button {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--control-height);
+    padding: 0 12px;
+    text-align: left;
+  }
+  .select-menu button:hover,
+  .select-menu button:focus-visible {
+    background: var(--color-bg-hover);
+  }
+  .select-menu kbd {
+    margin-left: auto;
+    padding: 0 4px;
+    border: var(--stroke-hair) solid var(--color-border-subtle);
+    color: var(--color-text-secondary);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
+  .row-thumb {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    overflow: hidden;
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    background: var(--color-bg-photo-paper);
+  }
+  .row-thumb > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* Display/S, like Figma's row thumb initials. */
+  .row-thumb-initials {
+    font-family: var(--type-display);
+    font-weight: 700;
+    font-size: 20px;
+    line-height: 24px;
+    letter-spacing: -0.03em;
+    color: var(--color-border-subtle);
+  }
+
+  /* Connection header photo (Figma Connection view): a small square print
+     that opens the copier. */
+  .photo-thumb {
+    position: relative;
+    flex-shrink: 0;
+    width: 112px;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    background: var(--color-bg-photo-paper);
+    cursor: pointer;
+  }
+  @media (max-width: 640px) {
+    .photo-thumb {
+      width: 80px;
+    }
+  }
+  .photo-thumb > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .photo-thumb-empty {
+    display: grid;
+    place-items: center;
+    height: 100%;
+  }
+  .photo-thumb-empty .card-print-initials {
+    font-size: 40px;
+  }
+  /* Figma Photo Action: 4 + 12 (the Add icon) + 4 = 20 tall, a 2px gap to
+     the label. Label is Mono/Hint (10px, 5%, uppercase, cap-trimmed). */
+  .photo-thumb-add {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: var(--space-xs) var(--space-md);
+    font-family: var(--type-mono);
+    font-size: 10px;
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background: var(--color-bg-inverse);
+    color: var(--color-text-inverse);
+  }
+  .photo-thumb:hover .photo-thumb-add {
+    background: var(--plate-yellow);
+    color: var(--ink-900);
+  }
+
+  /* Photos load in: until one arrives, a copier's light bar sweeps down the
+     print over the initials; then the photo fades in. Reduced motion gets a
+     still tint instead. */
+  :is(.card-print, .row-thumb, .photo-thumb) > img {
+    transition: opacity 240ms ease-out;
+  }
+  :is(.card-print, .row-thumb, .photo-thumb) > img[data-loading] {
+    opacity: 0;
+  }
+  :is(.card-print, .row-thumb, .photo-thumb):has(> img[data-loading])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+        to bottom,
+        transparent,
+        color-mix(in srgb, var(--ink-900) 10%, transparent) 45%,
+        color-mix(in srgb, var(--ink-900) 16%, transparent) 50%,
+        color-mix(in srgb, var(--ink-900) 10%, transparent) 55%,
+        transparent
+      )
+      0 0 / 100% 45% no-repeat;
+    animation: copier-scan 1.2s ease-in-out infinite;
+  }
+  @keyframes copier-scan {
+    from {
+      background-position: 0 -80%;
+    }
+    to {
+      background-position: 0 180%;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :is(.card-print, .row-thumb, .photo-thumb):has(> img[data-loading])::after {
+      animation: none;
+      background: color-mix(in srgb, var(--ink-900) 6%, transparent);
+    }
+    :is(.card-print, .row-thumb, .photo-thumb) > img {
+      transition: none;
+    }
+  }
+
+  /* Dialog: a window over a dimmed page. */
+  .dialog {
+    width: min(56rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    padding: 0;
+    margin: auto;
+    border: 0;
+    overflow: auto;
+    color: inherit;
+  }
+  .dialog::backdrop {
+    background: rgb(20 20 20 / 0.45);
+  }
+  .dialog-title {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 4px 4px 4px 12px;
+    background: var(--color-bg-inverse);
+    color: var(--color-text-inverse);
+    font-family: var(--type-mono);
+    /* Window title: Mono/Small */
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .dialog-title h2 {
+    min-width: 0;
+    font: inherit;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dialog-close {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    font-size: 20px;
+    line-height: 1;
+  }
+  .dialog-close:hover {
+    background: var(--plate-yellow);
+    color: var(--ink-900);
+  }
+  .dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    padding: var(--space-md);
+    border-top: var(--stroke-hair) solid var(--color-border-strong);
+  }
+
+  /* The copier: preview on the left, controls on the right; stacked on phones. */
+  .copier {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+  .copier-stage {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    min-width: 0;
+    padding: var(--space-md);
+    border-right: var(--stroke-hair) solid var(--color-border-strong);
+  }
+  .copier-stage[data-dragging] {
+    background: var(--color-bg-hover);
+  }
+  .copier-canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 60dvh;
+    object-fit: contain;
+    border: var(--stroke-hair) solid var(--color-border-subtle);
+    background: var(--color-bg-photo-paper);
+  }
+  .copier-canvas[hidden] {
+    display: none;
+  }
+  .copier-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-sm);
+    aspect-ratio: 4 / 3;
+    padding: var(--space-xl);
+    border: var(--stroke-hair) dashed var(--color-border-strong);
+    background: var(--color-bg-photo-paper);
+    text-align: center;
+    text-wrap: balance;
+  }
+  .copier-controls {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    min-width: 0;
+    padding: var(--space-md);
+  }
+  @media (max-width: 640px) {
+    .copier {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .copier-stage {
+      border-right: 0;
+      border-bottom: var(--stroke-hair) solid var(--color-border-strong);
+    }
+  }
+  .range {
+    width: 100%;
+    min-height: 24px;
+    accent-color: var(--ink-900);
+    cursor: pointer;
+  }
+  .range:disabled {
+    cursor: not-allowed;
+  }
+
+  /* Segmented control built from radio buttons (the copier's ink plate). */
+  .segmented-radio > label {
+    position: relative;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .segmented-radio input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .segmented-radio > label:has(input:checked) {
+    background: var(--color-bg-inverse);
+    color: var(--color-text-inverse);
+  }
+  .segmented-radio > label:has(input:focus-visible) {
+    outline: 2px solid var(--color-focus-outline);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px var(--color-focus-glow);
+    z-index: 1;
+  }
+  fieldset:disabled .segmented-radio > label {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .plate-chip {
+    width: 10px;
+    height: 10px;
+    border: 1px solid currentColor;
+  }
+  .plate-cyan {
+    background: var(--plate-cyan);
+  }
+  .plate-magenta {
+    background: var(--plate-magenta);
+  }
+  .plate-yellow {
+    background: var(--plate-yellow);
+  }
+
+  /* Straight at rest; on hover it leans (the angle is seeded per card) and
+     lifts off the page with Shadow/Soft, like the rows (#157). The shadow
+     follows the card's box, so the tape stays unshadowed. */
+  .connection-card {
+    transition:
+      rotate 120ms ease-out,
+      box-shadow 120ms ease-out;
+  }
+  .connection-card:hover,
+  .connection-card:focus-visible,
+  .connection-card[aria-current="true"] {
+    z-index: 1;
+    rotate: var(--card-tilt, 0deg);
+    box-shadow: var(--shadow-soft);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .connection-card {
+      transition: none;
+    }
+  }
+  .connection-card:hover .card-meta,
+  .connection-card:focus-visible .card-meta,
+  .connection-card[aria-current="true"] .card-meta {
+    background: var(--color-bg-raised);
+  }
+  .connection-card:focus-visible {
+    outline-offset: 4px;
+  }
+}

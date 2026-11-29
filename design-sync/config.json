@@ -9,9 +9,10 @@
   },
   "code": {
     "tokens": [
-      "src/app/globals.css"
+      "src/styles/tokens.css",
+      "src/styles/type.css"
     ],
-    "components": "src/components (React) with their styles as classes in src/app/globals.css @layer components",
+    "components": "src/components (React) with their styles as classes in @layer components across src/styles/*.css, imported in cascade order by src/app/globals.css",
     "framework": "Next.js 16, React 19, Tailwind v4",
     "preview": "Local dev server (npm run dev) with seed data; README screenshots via a Playwright script"
   },

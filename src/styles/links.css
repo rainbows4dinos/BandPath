@@ -1,0 +1,152 @@
+/* Whole-row links, text links and actions, the date line, nav chips. */
+
+@layer components {
+  /* Whole-row links (directory, follow-ups) lift off the page on hover and
+     focus (#157): brighter paper, a soft hard-edged shadow, and a 2px nudge
+     up and left, so the shadow ends up 4px out like Figma's Shadow/Soft.
+     The open row (aria-current) stays lifted and gets an ink bar. */
+  .row-link {
+    position: relative;
+    transition:
+      translate 100ms ease-out,
+      box-shadow 100ms ease-out,
+      background-color 100ms ease-out;
+  }
+  .row-link:hover,
+  .row-link:focus-visible,
+  .row-link[aria-current="true"],
+  .select-item:has(> .select-slot:hover) > .row-link {
+    /* Above the next row and the panel's border, so the shadow shows.
+       The row covers that border, so it brings its own hairline. */
+    z-index: 3;
+    background: var(--color-bg-raised);
+    translate: -2px -2px;
+    box-shadow:
+      inset 0 0 0 var(--stroke-hair) var(--color-border-strong),
+      var(--shadow-soft-nudged);
+  }
+  .row-link[aria-current="true"] {
+    box-shadow:
+      inset 6px 0 0 0 var(--color-border-strong),
+      inset 0 0 0 var(--stroke-hair) var(--color-border-strong),
+      var(--shadow-soft-nudged);
+  }
+  /* A selected row keeps its grey and ink edge when it lifts. */
+  .select-item:has(.select-slot :checked) > .row-link:is(:hover, :focus-visible, [aria-current="true"]),
+  .select-item:has(> .select-slot :checked):has(> .select-slot:hover) > .row-link {
+    background: var(--color-bg-hover);
+    box-shadow:
+      inset 2px 0 0 var(--color-bg-inverse),
+      inset 0 0 0 var(--stroke-hair) var(--color-border-strong),
+      var(--shadow-soft-nudged);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .row-link {
+      transition: none;
+    }
+    .row-link:hover,
+    .row-link:focus-visible,
+    .row-link[aria-current="true"],
+    .select-item:has(> .select-slot:hover) > .row-link {
+      translate: none;
+      box-shadow:
+        inset 0 0 0 var(--stroke-hair) var(--color-border-strong),
+        var(--shadow-soft);
+    }
+    .row-link[aria-current="true"] {
+      box-shadow:
+        inset 6px 0 0 0 var(--color-border-strong),
+        inset 0 0 0 var(--stroke-hair) var(--color-border-strong),
+        var(--shadow-soft);
+    }
+    .select-item:has(.select-slot :checked) > .row-link:is(:hover, :focus-visible, [aria-current="true"]),
+    .select-item:has(> .select-slot :checked):has(> .select-slot:hover) > .row-link {
+      box-shadow:
+        inset 2px 0 0 var(--color-bg-inverse),
+        inset 0 0 0 var(--stroke-hair) var(--color-border-strong),
+        var(--shadow-soft);
+    }
+  }
+
+  /* Links are semibold ink (#307), even in a muted paragraph: a thin
+     underline alone got lost in mono body text. A link given its own
+     muted class (text-muted) keeps it; utilities win over this layer. */
+  .link,
+  .action-link {
+    color: var(--color-text-primary);
+    font-weight: 600;
+  }
+  .link {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .link:hover {
+    text-decoration-thickness: 2px;
+  }
+  /* Stand-alone text actions (Edit, Remove): at least 24px tall to tap. */
+  .action-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.5rem;
+    min-width: 1.5rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .action-link:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  /* Date line (Figma Date Line): history or plan at a glance. Mono/Small.
+     Past is muted; the next plan is SemiBold ink with a dashed underline
+     on its label. Long labels end in an ellipsis on one line. */
+  .date-line {
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+    min-width: 0;
+    max-width: 100%;
+    font-family: var(--type-mono);
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .date-line-past {
+    color: var(--color-text-secondary);
+    font-weight: 400;
+  }
+  .date-line-future {
+    color: var(--color-text-primary);
+    font-weight: 600;
+  }
+  .date-line-label {
+    /* Contains its sr-only text, so a clipped label can't widen the page. */
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .date-line-future .date-line-label {
+    border-bottom: var(--stroke-hair) dashed var(--color-border-strong);
+  }
+
+  /* Nav chip (Figma Nav Chip): Hanken in a box; current page inverts. */
+  .nav-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-height);
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    background: var(--color-bg-surface);
+    padding: var(--space-xs) var(--space-md);
+    color: var(--color-text-primary);
+    /* UI/Nav */
+    font-family: var(--type-display);
+    font-size: 16px;
+    line-height: 20px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+}
