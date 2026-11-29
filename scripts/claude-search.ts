@@ -49,15 +49,28 @@ export async function search(
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function call(body: unknown, attempt = 0): Promise<any> {
-  const res = await fetch(`${API}/v1/messages`, {
-    method: "POST",
-    headers: {
-      "x-api-key": process.env.ANTHROPIC_API_KEY!,
-      "anthropic-version": "2023-06-01",
-      "content-type": "application/json",
-    },
-    body: JSON.stringify(body),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API}/v1/messages`, {
+      method: "POST",
+      headers: {
+        "x-api-key": process.env.ANTHROPIC_API_KEY!,
+        "anthropic-version": "2023-06-01",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(body),
+      // Searching can take a few minutes; past 5, give up and retry.
+      signal: AbortSignal.timeout(5 * 60_000),
+    });
+  } catch (e) {
+    // "fetch failed": the connection dropped or timed out. Try again, twice.
+    if (attempt < 2) {
+      await sleep(5000 * (attempt + 1));
+      return call(body, attempt + 1);
+    }
+    const cause = (e as { cause?: { code?: string } }).cause?.code;
+    throw new Error(`the connection failed${cause ? ` (${cause})` : ""} after 3 tries`);
+  }
   if ((res.status === 429 || res.status === 529 || res.status >= 500) && attempt < 3) {
     await sleep(Number(res.headers.get("retry-after") ?? 0) * 1000 || 5000 * (attempt + 1));
     return call(body, attempt + 1);

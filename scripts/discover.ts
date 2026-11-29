@@ -102,6 +102,8 @@ const cache: Record<string, Cached | Detail> = existsSync(cachePath) ? JSON.pars
 const fresh = (c: Cached | Detail | undefined): c is Cached =>
   !!c &&
   "found" in c &&
+  // Nothing found is worth another try (it may have been an unreadable answer).
+  c.found.length > 0 &&
   !flag("fresh") &&
   c.scene === (scene ?? "") &&
   (c.focus ?? DEFAULT_FOCUS) === focus &&
@@ -130,11 +132,18 @@ async function run(cacheKey: string, label: string, prompt: string, type: LookUp
     console.log(`${label}: ${plural(found.length, "found", "found")} (looked up in the last ${CACHE_DAYS} days)`);
   } else {
     try {
-      const { text, searched } = await search(prompt, { maxSearches: MAX_SEARCHES, maxTokens: 4000 });
+      // About 200 tokens an entry, so 30 venues fit without being cut off.
+      const { text, searched } = await search(prompt, {
+        maxSearches: MAX_SEARCHES,
+        maxTokens: Math.min(16000, 2000 + limit * 250),
+      });
       const answer = readDiscoverAnswer(text, searched, type, assumeTown, known.names);
       found = answer.found;
-      cache[cacheKey] = { day: today, scene: scene ?? "", focus, found };
-      writeFileSync(cachePath, JSON.stringify(cache, null, 2));
+      // An answer that couldn't be read isn't "none there": don't keep it.
+      if (found.length || !answer.dropped.includes("the answer wasn't readable")) {
+        cache[cacheKey] = { day: today, scene: scene ?? "", focus, found };
+        writeFileSync(cachePath, JSON.stringify(cache, null, 2));
+      }
       console.log(
         `${label}: ${plural(found.length, "new one", "new ones")}${answer.dropped.length ? `. Left out: ${answer.dropped.join("; ")}` : ""}`,
       );
