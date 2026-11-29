@@ -4,15 +4,31 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 
-/** http(s) on the default ports, to a host that resolves only to public addresses. */
-export async function isPublic(url: URL): Promise<boolean> {
-  if (url.protocol !== "https:" && url.protocol !== "http:") return false;
-  if (url.port && url.port !== "80" && url.port !== "443") return false;
-  if (url.username || url.password) return false;
+export type Address = { address: string; family: 4 | 6 };
+type Lookup = (host: string) => Promise<{ address: string; family: number }[]>;
+const dnsLookup: Lookup = (host) => lookup(host, { all: true });
+
+/**
+ * The address to fetch a link from, once it's checked (#380): http(s) on
+ * the default ports, to a host that resolves only to public addresses.
+ * Null if it isn't one. Connect to this address, not the name: looking the
+ * name up again could get a different answer (DNS rebinding).
+ */
+export async function publicAddress(url: URL, resolve: Lookup = dnsLookup): Promise<Address | null> {
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  if (url.port && url.port !== "80" && url.port !== "443") return null;
+  if (url.username || url.password) return null;
   const host = url.hostname.replace(/^\[|\]$/g, "");
-  if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".internal")) return false;
-  const addresses = isIP(host) ? [host] : (await lookup(host, { all: true }).catch(() => [])).map((a) => a.address);
-  return addresses.length > 0 && addresses.every((a) => !isPrivateAddress(a));
+  if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".internal")) return null;
+  const found = isIP(host) ? [{ address: host, family: isIP(host) }] : await resolve(host).catch(() => []);
+  if (!found.length || found.some((a) => isPrivateAddress(a.address))) return null;
+  const { address, family } = found[0];
+  return { address, family: family === 6 ? 6 : 4 };
+}
+
+/** Whether a link is safe to fetch; see publicAddress. */
+export async function isPublic(url: URL, resolve?: Lookup): Promise<boolean> {
+  return (await publicAddress(url, resolve)) !== null;
 }
 
 /** Loopback, private, link-local, carrier-grade NAT, and other non-public ranges. */
