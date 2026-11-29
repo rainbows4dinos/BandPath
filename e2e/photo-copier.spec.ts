@@ -23,8 +23,8 @@ test("add a photo through the Photo Copier, then remove it", async ({ page }, in
   await expect(copier.getByRole("img", { name: `Copy of the photo of ${name}` })).toBeVisible();
 
   // The controls work: a slider moves its readout, and Show Original swaps the canvas.
-  await copier.getByLabel("Plate offset").fill("4");
-  await expect(copier.locator("output", { hasText: "4 px" })).toBeVisible();
+  await copier.getByLabel("Contrast").fill("3.3");
+  await expect(copier.locator("output", { hasText: "3.3" })).toBeVisible();
   await copier.getByLabel("Show original").check();
   await expect(copier.getByRole("img", { name: `Original photo of ${name}` })).toBeVisible();
   await copier.getByLabel("Show original").uncheck();
