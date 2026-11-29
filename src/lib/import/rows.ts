@@ -366,168 +366,22 @@ export function buildRows(
   data.forEach((cells, index) => {
     const line = index + 2; // the header is line 1
     if (cells.every((c) => !c?.trim())) return;
-    const notes: string[] = [];
-    const unsure: string[] = [];
-    const row: DraftRow = {
-      line,
-      name: "",
-      ...(sheet === "mixed" ? SHEET_TYPE.bands : SHEET_TYPE[sheet]),
-      status: defaults.status,
-      played_together: false,
-      town: null,
-      email: null,
-      phone: null,
-      notes: null,
-      links: [],
-      scenes: [],
-      venue: {},
-      booked_by: [],
-      catalog_no: null,
-      members: [],
-      photo_url: null,
+    const read: Reading = {
+      row: emptyRow(line, sheet, defaults.status),
+      notes: [],
+      unsure: [],
+      typed: sheet !== "mixed",
     };
-    let typed = sheet !== "mixed";
 
     mapping.forEach((target, col) => {
       const raw = (cells[col] ?? "").trim();
       if (!raw || target === "skip") return;
-      const header = headers[col]?.trim() || `Column ${col + 1}`;
-      const note = () => notes.push(`${header}: ${raw}`);
-
-      if (target === "name") {
-        row.name = cleanName(raw);
-        if (isUnsure(raw)) unsure.push(`the spelling of "${row.name}"`);
-        return;
-      }
-      if (target === "notes") return notes.push(/^notes?$|^comments?$/i.test(header) ? raw : `${header}: ${raw}`);
-      // Several names: only the unsure ones stay out.
-      if (target === "booked_by") {
-        for (const name of splitNames(raw)) {
-          if (isUnsure(name)) unsure.push(`booked by ${name}`);
-          else row.booked_by.push(cleanName(name));
-        }
-        return;
-      }
-      if (target === "members") {
-        for (const m of readMembers(raw)) {
-          if (isUnsure(m.name)) unsure.push(`member ${m.name}`);
-          else row.members.push(m);
-        }
-        return;
-      }
-      if (target === "catalog_no") {
-        const no = readCatalogNo(raw);
-        if (no) row.catalog_no = no;
-        else note();
-        return;
-      }
-      // Anything marked unsure stays out of the fields.
-      if (isUnsure(raw)) return unsure.push(`${header.toLowerCase()}: ${raw}`);
-
-      switch (target) {
-        case "type": {
-          const t = readType(raw);
-          if (t) {
-            Object.assign(row, t);
-            typed = true;
-            // "Dive bar", "brewery": a venue type too (#262).
-            const types = t.group_type === "venue" ? guessVenueTypes(raw) : [];
-            if (types.length) {
-              row.venue.venue_types = readVenueTypes([...(row.venue.venue_types ?? []), ...types]);
-              row.venue.space = spaceFor(row.venue.venue_types, false, row.venue.space);
-            }
-          } else note();
-          return;
-        }
-        case "town":
-          row.town = raw;
-          return;
-        case "email":
-          if (EMAIL.test(raw)) row.email ??= raw;
-          else note();
-          return;
-        case "phone":
-          row.phone ??= raw;
-          return;
-        case "photo": {
-          const url = toUrl(raw);
-          if (url && /^https?:\/\//i.test(url)) row.photo_url ??= url;
-          else note();
-          return;
-        }
-        case "link": {
-          const url = toUrl(raw);
-          if (url) row.links.push({ label: detectLinkType(url), url });
-          else note();
-          return;
-        }
-        case "instagram": {
-          const url = instagramUrl(raw);
-          if (url) row.links.push({ label: "Instagram", url });
-          else note();
-          return;
-        }
-        case "booking":
-          return readBooking(raw, row) || note();
-        case "address":
-          row.venue.address = raw;
-          return;
-        case "ages": {
-          const ages = readAges(raw);
-          if (ages) row.venue.ages = ages;
-          else note();
-          return;
-        }
-        case "capacity": {
-          const cap = readCapacity(raw);
-          if (cap) row.venue.capacity = cap;
-          else note();
-          return;
-        }
-        case "space": {
-          const space = readSpace(raw);
-          const types = guessVenueTypes(raw);
-          if (types.length) {
-            row.venue.venue_types = readVenueTypes([...(row.venue.venue_types ?? []), ...types]);
-            row.venue.space = spaceFor(row.venue.venue_types, false, space);
-          } else if (space) row.venue.space = space;
-          else note();
-          return;
-        }
-        case "pa":
-        case "sound":
-        case "backline": {
-          const yn = yesNo(raw);
-          if (yn === undefined) note();
-          else row.venue[target] = yn;
-          return;
-        }
-        case "accessibility":
-          row.venue.accessibility = raw;
-          return;
-        case "special_terms":
-          row.venue.special_terms = row.venue.special_terms ? `${row.venue.special_terms}; ${raw}` : raw;
-          return;
-        case "scenes":
-          row.scenes.push(...raw.split(/\s*[,;/]\s*/).filter(Boolean));
-          return;
-        case "status": {
-          const st = readStatus(raw);
-          if (st !== undefined) row.status = st;
-          else note();
-          return;
-        }
-        case "played": {
-          const yn = yesNo(raw);
-          if (yn === undefined) note();
-          else row.played_together = yn;
-          return;
-        }
-      }
+      readCell(read, target, raw, headers[col]?.trim() || `Column ${col + 1}`);
     });
 
+    const { row } = read;
     if (!row.name) return skipped.push({ line, reason: "No name" });
-    if (!typed) return skipped.push({ line, reason: `${row.name}: the Type column doesn't say what it is` });
+    if (!read.typed) return skipped.push({ line, reason: `${row.name}: the Type column doesn't say what it is` });
     // Two bands can share a name; two rows can't share a record.
     const key = row.catalog_no ? `#${row.catalog_no}` : matchKey(row.name);
     if (seen.has(key)) {
@@ -535,27 +389,191 @@ export function buildRows(
       return skipped.push({ line, reason: `${row.name}: ${same} as line ${seen.get(key)}` });
     }
     seen.set(key, line);
-
-    // Venue details only mean something on a venue; elsewhere they're notes.
-    if (row.group_type !== "venue" && Object.keys(row.venue).length) {
-      notes.push(...Object.entries(row.venue).map(([k, v]) => `${k.replace(/_/g, " ")}: ${String(v)}`));
-      row.venue = {};
-    }
-    if (row.group_type !== "venue" && row.booked_by.length) {
-      notes.push(`Booked by: ${row.booked_by.join(", ")}`);
-      row.booked_by = [];
-    }
-    if (row.group_type !== "band" && row.members.length) {
-      notes.push(`Members: ${row.members.map(memberLabel).join("; ")}`);
-      row.members = [];
-    }
-    if (unsure.length) notes.push(`Not sure: ${unsure.join("; ")}`);
-    row.notes = notes.length ? notes.join("\n") : null;
-    row.scenes = [...new Set(row.scenes)];
-    rows.push(row);
+    rows.push(finishRow(read));
   });
 
   return { rows, skipped };
+}
+
+/** One row while its cells are read: the row, what goes in its notes, what was marked unsure. */
+type Reading = { row: DraftRow; notes: string[]; unsure: string[]; typed: boolean };
+
+function emptyRow(line: number, sheet: SheetKind, status: Status | null): DraftRow {
+  return {
+    line,
+    name: "",
+    ...(sheet === "mixed" ? SHEET_TYPE.bands : SHEET_TYPE[sheet]),
+    status,
+    played_together: false,
+    town: null,
+    email: null,
+    phone: null,
+    notes: null,
+    links: [],
+    scenes: [],
+    venue: {},
+    booked_by: [],
+    catalog_no: null,
+    members: [],
+    photo_url: null,
+  };
+}
+
+/** One cell into its row. What doesn't read cleanly goes to the notes, under its column's name. */
+function readCell(read: Reading, target: Target, raw: string, header: string) {
+  const { row, notes, unsure } = read;
+  const note = () => notes.push(`${header}: ${raw}`);
+
+  if (target === "name") {
+    row.name = cleanName(raw);
+    if (isUnsure(raw)) unsure.push(`the spelling of "${row.name}"`);
+    return;
+  }
+  if (target === "notes") return notes.push(/^notes?$|^comments?$/i.test(header) ? raw : `${header}: ${raw}`);
+  // Several names: only the unsure ones stay out.
+  if (target === "booked_by") {
+    for (const name of splitNames(raw)) {
+      if (isUnsure(name)) unsure.push(`booked by ${name}`);
+      else row.booked_by.push(cleanName(name));
+    }
+    return;
+  }
+  if (target === "members") {
+    for (const m of readMembers(raw)) {
+      if (isUnsure(m.name)) unsure.push(`member ${m.name}`);
+      else row.members.push(m);
+    }
+    return;
+  }
+  if (target === "catalog_no") {
+    const no = readCatalogNo(raw);
+    if (no) row.catalog_no = no;
+    else note();
+    return;
+  }
+  // Anything marked unsure stays out of the fields.
+  if (isUnsure(raw)) return unsure.push(`${header.toLowerCase()}: ${raw}`);
+
+  switch (target) {
+    case "type": {
+      const t = readType(raw);
+      if (t) {
+        Object.assign(row, t);
+        read.typed = true;
+        // "Dive bar", "brewery": a venue type too (#262).
+        const types = t.group_type === "venue" ? guessVenueTypes(raw) : [];
+        if (types.length) {
+          row.venue.venue_types = readVenueTypes([...(row.venue.venue_types ?? []), ...types]);
+          row.venue.space = spaceFor(row.venue.venue_types, false, row.venue.space);
+        }
+      } else note();
+      return;
+    }
+    case "town":
+      row.town = raw;
+      return;
+    case "email":
+      if (EMAIL.test(raw)) row.email ??= raw;
+      else note();
+      return;
+    case "phone":
+      row.phone ??= raw;
+      return;
+    case "photo": {
+      const url = toUrl(raw);
+      if (url && /^https?:\/\//i.test(url)) row.photo_url ??= url;
+      else note();
+      return;
+    }
+    case "link": {
+      const url = toUrl(raw);
+      if (url) row.links.push({ label: detectLinkType(url), url });
+      else note();
+      return;
+    }
+    case "instagram": {
+      const url = instagramUrl(raw);
+      if (url) row.links.push({ label: "Instagram", url });
+      else note();
+      return;
+    }
+    case "booking":
+      return readBooking(raw, row) || note();
+    case "address":
+      row.venue.address = raw;
+      return;
+    case "ages": {
+      const ages = readAges(raw);
+      if (ages) row.venue.ages = ages;
+      else note();
+      return;
+    }
+    case "capacity": {
+      const cap = readCapacity(raw);
+      if (cap) row.venue.capacity = cap;
+      else note();
+      return;
+    }
+    case "space": {
+      const space = readSpace(raw);
+      const types = guessVenueTypes(raw);
+      if (types.length) {
+        row.venue.venue_types = readVenueTypes([...(row.venue.venue_types ?? []), ...types]);
+        row.venue.space = spaceFor(row.venue.venue_types, false, space);
+      } else if (space) row.venue.space = space;
+      else note();
+      return;
+    }
+    case "pa":
+    case "sound":
+    case "backline": {
+      const yn = yesNo(raw);
+      if (yn === undefined) note();
+      else row.venue[target] = yn;
+      return;
+    }
+    case "accessibility":
+      row.venue.accessibility = raw;
+      return;
+    case "special_terms":
+      row.venue.special_terms = row.venue.special_terms ? `${row.venue.special_terms}; ${raw}` : raw;
+      return;
+    case "scenes":
+      row.scenes.push(...raw.split(/\s*[,;/]\s*/).filter(Boolean));
+      return;
+    case "status": {
+      const st = readStatus(raw);
+      if (st !== undefined) row.status = st;
+      else note();
+      return;
+    }
+    case "played": {
+      const yn = yesNo(raw);
+      if (yn === undefined) note();
+      else row.played_together = yn;
+      return;
+    }
+  }
+}
+
+/** Details that only mean something on another type become notes; the notes are joined. */
+function finishRow({ row, notes, unsure }: Reading): DraftRow {
+  if (row.group_type !== "venue" && Object.keys(row.venue).length) {
+    notes.push(...Object.entries(row.venue).map(([k, v]) => `${k.replace(/_/g, " ")}: ${String(v)}`));
+    row.venue = {};
+  }
+  if (row.group_type !== "venue" && row.booked_by.length) {
+    notes.push(`Booked by: ${row.booked_by.join(", ")}`);
+    row.booked_by = [];
+  }
+  if (row.group_type !== "band" && row.members.length) {
+    notes.push(`Members: ${row.members.map(memberLabel).join("; ")}`);
+    row.members = [];
+  }
+  if (unsure.length) notes.push(`Not sure: ${unsure.join("; ")}`);
+  row.notes = notes.length ? notes.join("\n") : null;
+  row.scenes = [...new Set(row.scenes)];
+  return row;
 }
 
 /**
