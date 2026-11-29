@@ -1,0 +1,19 @@
+CREATE TYPE "public"."person_role" AS ENUM (
+  'musician',
+  'dj',
+  'promoter',
+  'booker',
+  'manager',
+  'label_owner',
+  'producer',
+  'recording_engineer',
+  'live_sound_engineer',
+  'photographer',
+  'videographer',
+  'artist_designer',
+  'writer',
+  'radio_host',
+  'publicist',
+  'playlist_curator',
+  'other'
+);

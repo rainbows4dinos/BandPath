@@ -42,6 +42,19 @@ jobs:
       # Just the database, auth, and storage the migrations build on.
       - run: supabase start -x realtime,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - run: supabase test db
+      # supabase/schemas/ and the migrations must describe the same database
+      # (#389). If sync writes a migration, one of them was changed without
+      # the other: run npm run db:sync -- <name> and commit what it writes,
+      # or update the schema file to match a hand-written migration.
+      - name: Schema files match the migrations
+        run: |
+          supabase db schema declarative sync --no-apply --schema public,private --name drift_check
+          new=$(git status --porcelain --untracked-files=all supabase/migrations)
+          if [ -n "$new" ]; then
+            echo "::error::supabase/schemas/ and supabase/migrations/ disagree. The migration sync wrote:"
+            for f in $(echo "$new" | awk '{print $2}'); do echo "--- $f"; cat "$f"; done
+            exit 1
+          fi
 
   # Smoke tests (#373): the main flows in a real browser, against the built
   # app and a local Supabase with seed.sql (fictional data only). Never the
