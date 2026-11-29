@@ -1,0 +1,202 @@
+/* The quick view; scroll lock under sheets; paired fields. */
+
+@layer components {
+  /* Quick view: fixed under the header. Tablets and up: a 480px panel on the
+     right with an ink edge. Phones: a sheet over the whole page below the
+     header. The title bar and footer stay put; the body scrolls. */
+  .quick-view {
+    position: fixed;
+    top: var(--header-h);
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    background: var(--color-bg-surface);
+    @media (width >= 48rem) {
+      left: auto;
+      width: var(--quick-view-w);
+      border-left: 2px solid var(--color-border-strong);
+    }
+    /* Slides in from the right (phones: up from the bottom), 150ms
+       ease-out, and back out with ease-in. */
+    --qv-away: 0 100%;
+    @media (width >= 48rem) {
+      --qv-away: 100% 0;
+    }
+    translate: 0 0;
+    transition: translate 150ms ease-out;
+    &[data-closing] {
+      translate: var(--qv-away);
+      transition-timing-function: ease-in;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+  @starting-style {
+    .quick-view {
+      translate: var(--qv-away);
+    }
+  }
+  .quick-view-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    padding: var(--space-md) var(--space-md) var(--space-md) var(--space-lg);
+    background: var(--color-bg-inverse);
+    color: var(--color-text-inverse);
+    /* Same bar as a Window: Mono/Small Strong. */
+    font-family: var(--type-mono);
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .quick-view-close {
+    display: grid;
+    place-items: center;
+    /* 20 x 20 from the outer edge, as in Figma's Window: 1px around 18. */
+    width: 1.25rem;
+    height: 1.25rem;
+    border: var(--stroke-hair) solid var(--color-border-inverse);
+    cursor: pointer;
+  }
+  .quick-view-buttons {
+    display: flex;
+    gap: var(--space-sm);
+  }
+  /* The heading takes focus when a listing opens, so screen readers land
+     there. It's not a control, so no ring. */
+  .quick-view h2[tabindex="-1"]:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+  .quick-view-close:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .quick-view-close:not(:disabled):hover {
+    background: var(--color-bg-surface);
+    color: var(--color-text-primary);
+  }
+  .quick-view-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xl);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-xl) var(--space-lg);
+    @media (width >= 48rem) {
+      padding-inline: var(--space-xl);
+    }
+  }
+  .quick-view-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-md);
+    padding: var(--space-lg);
+    padding-bottom: calc(var(--space-lg) + env(safe-area-inset-bottom));
+    box-shadow: inset 0 2px 0 var(--color-border-strong);
+    @media (width >= 48rem) {
+      padding-inline: var(--space-xl);
+    }
+  }
+  /* The photo, or initials on photo paper, like the row thumb but 88px. */
+  .quick-view-thumb {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 5.5rem;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    background: var(--color-bg-photo-paper);
+    @media (width < 48rem) {
+      width: 4.5rem;
+    }
+  }
+  /* Your own listing's photo opens the copier, at the quick view's size. */
+  .quick-view .photo-thumb {
+    width: 5.5rem;
+  }
+  .quick-view .photo-thumb-empty .card-print-initials {
+    font-size: 32px;
+  }
+  .quick-view-thumb .row-thumb-initials {
+    font-size: 32px;
+    line-height: 32px;
+  }
+  .quick-view-thumb > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .quick-view-facts {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    gap: var(--space-xs) var(--space-md);
+    font-size: 14px;
+    line-height: 20px;
+    @media (width >= 48rem) {
+      grid-template-columns: 7.5rem minmax(0, 1fr);
+    }
+  }
+  /* The start of the notes; the full text is on the profile. */
+  .quick-view-notes {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    white-space: pre-wrap;
+  }
+}
+
+/* While the mobile menu or the quick view sheet is open, the page behind it
+   doesn't scroll. */
+@media (width < 48rem) {
+  html:has(.mobile-menu[open]),
+  html:has(.directory-shell[data-quick-view]) {
+    overflow: hidden;
+  }
+}
+
+/* Two fields side by side whose labels and hints differ in length (Town and
+   Scenes): a subgrid lines up label, hint, and box across both columns, so
+   the boxes start level and grow downward. Unlayered so it beats the
+   components' flex utilities; margins stand in for their gap-2 and -mt-1. */
+@media (width >= 40rem) {
+  .field-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(5, auto);
+    column-gap: 1.25rem;
+    row-gap: 0;
+    align-items: start;
+  }
+  .field-pair > * {
+    grid-row: span 5;
+    display: grid;
+    grid-template-rows: subgrid;
+    gap: 0;
+    align-content: start;
+    /* Each piece keeps its own height; a short box doesn't stretch to
+       match a tall one beside it. */
+    align-items: start;
+  }
+  .field-pair > * > :not(:first-child, ul, .sr-only, input[type="hidden"]) {
+    margin-top: 8px;
+  }
+  .field-pair > * > [id$="-hint"] {
+    margin-top: 4px;
+  }
+  /* Town and scenes stack in the quick view; side by side they're cramped. */
+  .quick-edit .field-pair {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-lg);
+  }
+}

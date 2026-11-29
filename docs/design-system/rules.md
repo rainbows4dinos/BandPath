@@ -1,6 +1,6 @@
 # Seeens design rules
 
-Status: phase 1 tokens are in. The source of truth is the [Seeens Figma file](https://www.figma.com/design/QKSF4MTanGHlnbNvmUKDX0/Seeens?node-id=9-2) ("Components" page: variables, text styles, effect styles, and components). Code mirrors it in `src/app/globals.css` with the same names.
+Status: phase 1 tokens are in. The source of truth is the [Seeens Figma file](https://www.figma.com/design/QKSF4MTanGHlnbNvmUKDX0/Seeens?node-id=9-2) ("Components" page: variables, text styles, effect styles, and components). Code mirrors it in `src/styles/tokens.css` with the same names. The rest of the styles are in `src/styles/`, imported in cascade order by `src/app/globals.css`.
 
 ## Tokens (phase 1)
 

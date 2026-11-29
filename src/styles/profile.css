@@ -1,0 +1,267 @@
+/* Profile panels, merge review, Back to Directory, Invite to Seeens, Getting Started, the App Header. */
+
+@layer components {
+  /* Profile panels (Figma Window, #126): a box with a hard shadow and an
+     ink title bar that folds the panel. Folded, the bar shows a summary. */
+  .profile-panel {
+    background: var(--color-bg-surface);
+    /* The 1.5px edge is an inset shadow, not a border, so padding is
+       measured from the outer edge like Figma (borders take no space). */
+    box-shadow:
+      inset 0 0 0 var(--stroke-strong) var(--color-border-strong),
+      var(--shadow-hard);
+  }
+  .profile-panel-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    /* 12 + 20 (the fold box) + 12 = 44, like Figma's Window title bar. */
+    padding: var(--space-md) var(--space-md) var(--space-md) var(--space-lg);
+    background: var(--color-bg-inverse);
+    color: var(--color-text-inverse);
+    /* Mono/Small Strong for the title; the summary drops the weight. */
+    font-family: var(--type-mono);
+    font-size: 12px;
+    line-height: 16px;
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+  }
+  .profile-panel-title::-webkit-details-marker {
+    display: none;
+  }
+  .profile-panel-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    /* 20 x 20 from the outer edge, as in Figma's Window: 1px around 18. */
+    width: 1.25rem;
+    height: 1.25rem;
+    border: var(--stroke-hair) solid var(--color-border-inverse);
+  }
+  .profile-panel[open] .icon-closed,
+  .profile-panel:not([open]) .icon-open,
+  .profile-panel[open] .profile-panel-summary {
+    display: none;
+  }
+  .profile-panel-summary {
+    color: color-mix(in srgb, var(--color-text-inverse) 75%, transparent);
+  }
+  .profile-panel-body {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-xl) var(--space-lg) var(--space-2xl);
+    @media (width >= 48rem) {
+      padding-inline: var(--space-xl);
+    }
+  }
+
+  /* Merge review (#169): the duplicates side by side as windows, up to
+     three across; four or more stack so none get too narrow. */
+  .merge-cards {
+    display: grid;
+    gap: var(--space-xl);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    @media (width >= 48rem) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @media (width >= 76rem) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .merge-cards[data-count="2"] {
+    @media (width >= 76rem) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .merge-cards-stacked {
+    @media (width >= 48rem) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    @media (width >= 76rem) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .merge-card {
+    display: flex;
+    flex-direction: column;
+  }
+  .merge-card-title {
+    cursor: default;
+    user-select: auto;
+  }
+
+  /* Back to Directory on a profile or Add: pinned under the header as the
+     page scrolls, floating over the panels. */
+  /* The pinned row spans the column so a control can sit at its right end;
+     the gap between lets clicks through to the page under it. */
+  .back-pin {
+    position: sticky;
+    top: calc(var(--header-h) + var(--space-md));
+    z-index: 20;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    align-self: stretch;
+    max-width: 100%;
+    pointer-events: none;
+  }
+  .back-pin-lead {
+    display: flex;
+    min-width: 0;
+    pointer-events: auto;
+  }
+  .back-pin-end {
+    position: relative;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    pointer-events: auto;
+  }
+  /* Floating over the panels, they lift off them (Shadow/Soft). */
+  .back-pin[data-pinned] > .back-pin-lead,
+  .back-pin[data-pinned] > .back-pin-end > .choice,
+  .back-pin[data-pinned] > .back-pin-end > .button-secondary {
+    box-shadow: var(--shadow-soft);
+  }
+  /* Invite to Seeens beside Keep Private (#68): on phones, "Invite" and
+     the back arrow alone, so all three fit. */
+  @media (max-width: 639px) {
+    .invite-band-more {
+      display: none;
+    }
+    .back-pin:has(.back-pin-end > a.button-secondary) .back-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  /* Linked to from elsewhere (#band-invite): clear of the pinned header. */
+  .profile-panel {
+    scroll-margin-top: 96px;
+  }
+  /* Getting Started (#68): numbered steps that check themselves off. */
+  /* Getting Started's steps (#269): numbered blocks. Done ones invert with
+     a check; the current one has the heavy border; the rest are buttons. */
+  .getting-started-blocks {
+    display: flex;
+    gap: 4px;
+  }
+  .step-block {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    background: var(--color-bg-surface);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--color-text-primary);
+  }
+  button.step-block {
+    cursor: pointer;
+  }
+  button.step-block:hover {
+    background: var(--color-bg-hover);
+  }
+  .step-block[data-done] {
+    background: var(--color-bg-inverse);
+    color: var(--color-text-inverse);
+  }
+  button.step-block[data-done]:hover {
+    background: var(--color-bg-inverse);
+    opacity: 0.85;
+  }
+  .step-block[aria-current="step"] {
+    border-width: 2px;
+    box-shadow: 2px 2px 0 var(--color-border-strong);
+  }
+  .suggested-bands {
+    border-block: var(--stroke-hair) solid var(--color-border-subtle);
+  }
+  .suggested-bands > li + li {
+    border-top: var(--stroke-hair) dashed var(--color-border-subtle);
+  }
+  /* A failed Keep Private save, under the box. */
+  .keep-private-error {
+    position: absolute;
+    top: calc(100% + var(--space-xs));
+    right: 0;
+    width: max-content;
+    max-width: 16rem;
+    border: var(--stroke-hair) solid var(--color-error);
+    background: var(--color-bg-surface);
+    padding: var(--space-xs) var(--space-sm);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-error);
+  }
+  /* On a profile, the name joins the button once the big one is gone, like
+     a second segment. Long names end in an ellipsis. */
+  .back-pin-name {
+    display: none;
+    align-items: center;
+    min-width: 0;
+    max-width: 28rem;
+    padding-inline: var(--space-md);
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    border-left: 0;
+    background: var(--color-bg-surface);
+    font-family: var(--type-display);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 24px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .back-pin-name[data-shown] {
+    display: block;
+    align-content: center;
+  }
+  /* Phones: with the name showing, the button is just its arrow (the label
+     is still read). */
+  @media (width < 48rem) {
+    .back-pin:has(.back-pin-name[data-shown]) .back-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  /* App Header (Figma): surface with an ink rule under it, pinned. */
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--color-bg-surface);
+    /* A 2px inset rule (Figma's header and panel edges) keeps it at 68px. */
+    box-shadow: inset 0 -2px 0 var(--color-border-strong);
+  }
+
+  /* The directory and its quick view (#126). The shell is the size container
+     the bar and rows measure; with the panel open on tablets and up, the
+     list makes room for it instead of sliding underneath (QuickViewFrame
+     sets data-quick-view while it's showing). */
+  .directory-shell {
+    container: directory / inline-size;
+  }
+  @media (width >= 48rem) {
+    .directory-shell[data-quick-view] {
+      margin-right: var(--quick-view-w);
+    }
+  }
+}

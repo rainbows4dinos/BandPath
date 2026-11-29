@@ -1,0 +1,395 @@
+/* Public pages, What's New, the feedback inbox, the logo, the account menu, avatars, the mobile menu. */
+
+@layer components {
+  /* Public pages (About, Seeens & AI, What's New, Roadmap): signed in, the
+     app header is there, so the page's own logo and Sign In step aside. */
+  body:has(.app-header) .signed-out-only {
+    display: none;
+  }
+  /* What's New (#216): a dot while there's something new. On phones the
+     menu button carries it too, since the chip is inside the menu. */
+  .whats-new {
+    gap: var(--space-xs);
+  }
+  .whats-new-dot,
+  .mobile-menu:has(.whats-new) > summary::after {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-plate-magenta);
+    outline: var(--stroke-hair) solid var(--color-border-strong);
+  }
+  .whats-new-dot {
+    display: inline-block;
+    flex: none;
+  }
+  .mobile-menu:has(.whats-new) > summary {
+    position: relative;
+  }
+  .mobile-menu:has(.whats-new) > summary::after {
+    content: "";
+    position: absolute;
+    top: 6px;
+    right: 6px;
+  }
+  .nav-chip:hover {
+    background: var(--color-bg-hover);
+  }
+  .nav-chip[aria-current="page"],
+  .nav-chip-inverse,
+  .nav-chip-inverse:hover {
+    background: var(--color-bg-inverse);
+    color: var(--color-text-inverse);
+  }
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-height);
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    background: var(--color-bg-surface);
+    /* Figma Nav Chip, Style=Logo: the Logo component (75 x 18) at 4px 12px,
+       100 x 36 overall. */
+    padding: var(--space-xs) var(--space-md);
+    line-height: 0;
+  }
+  .logo > img {
+    display: block;
+  }
+  /* Feedback inbox (#71): one row per item, opening to the whole thing. */
+  .feedback-item-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs) var(--space-sm);
+    padding: var(--space-sm) var(--space-md);
+    cursor: pointer;
+    list-style: none;
+  }
+  .feedback-item-summary::-webkit-details-marker {
+    display: none;
+  }
+  .feedback-item-summary:hover {
+    background: var(--color-bg-hover);
+  }
+  .feedback-item-summary:focus-visible {
+    outline: 2px solid var(--color-focus-outline);
+    outline-offset: -2px;
+  }
+  .feedback-item[open] .feedback-item-caret {
+    transform: rotate(180deg);
+  }
+
+  /* Figma Nav Chip, Style=Logo, Show Beta: a cyan plate pinned over the
+     chip's top-right corner, its border on the chip's. Figma: 16 tall,
+     4px each side inside the border. */
+  .logo {
+    position: relative;
+  }
+  .logo-beta {
+    position: absolute;
+    top: calc(var(--stroke-hair) * -1);
+    right: calc(var(--stroke-hair) * -1);
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    background: color-mix(in srgb, var(--plate-cyan) 70%, transparent);
+    backdrop-filter: blur(1px);
+    display: flex;
+    align-items: center;
+    height: 16px;
+    padding: 0 4px;
+    font-family: var(--type-mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    line-height: normal;
+    text-transform: uppercase;
+    color: var(--color-text-primary);
+    text-box: trim-both cap alphabetic;
+  }
+
+  /* Account menu (#67, Figma Nav Chip Style=Account and the account menu
+     proposal): the band's picture, "Band & You", a caret. Opens a window-
+     style panel under it, right-aligned to the header. */
+  .account-menu {
+    position: relative;
+  }
+  .account-chip {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    min-height: var(--control-height);
+    max-width: 22rem;
+    padding-right: var(--space-xs);
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    background: var(--color-bg-surface);
+    font-family: var(--type-mono);
+    font-size: 14px;
+    line-height: 20px;
+    list-style: none;
+    cursor: pointer;
+  }
+  .account-chip::-webkit-details-marker {
+    display: none;
+  }
+  .account-chip:hover {
+    background: var(--color-bg-hover);
+  }
+  .account-menu[open] > .account-chip,
+  .account-menu[open] > .account-chip:hover {
+    background: var(--color-bg-inverse);
+    color: var(--color-text-inverse);
+  }
+  .account-chip-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* A long band name gives way first; "& You" stays readable. */
+  .account-chip-band {
+    display: inline-block;
+    max-width: 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+  }
+  /* Figma Avatar: 36px, the band's photo over its initials, edge to edge
+     with the chip's left border. */
+  .account-avatar {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: calc(var(--control-height) - 2px);
+    height: calc(var(--control-height) - 2px);
+    overflow: hidden;
+    border-right: var(--stroke-hair) solid var(--color-border-strong);
+    background: var(--color-bg-photo-paper);
+    color: var(--color-text-secondary);
+    font-size: 12px;
+  }
+  .account-avatar > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .account-menu-panel {
+    position: absolute;
+    top: calc(100% + var(--space-sm));
+    right: 0;
+    z-index: 40;
+    width: 16.25rem;
+    padding: var(--space-lg);
+    border: var(--stroke-strong) solid var(--color-border-strong);
+    background: var(--color-bg-surface);
+    box-shadow: var(--shadow-hard);
+  }
+  /* The groups: band, you, signing out, with hairlines between. In the
+     phone menu they follow the nav under a rule. */
+  .menu-groups {
+    display: flex;
+    flex-direction: column;
+  }
+  .menu-groups > * + * {
+    margin-top: var(--space-lg);
+    padding-top: var(--space-lg);
+    border-top: var(--stroke-hair) solid var(--color-border-subtle);
+  }
+  .menu-panel > .menu-groups {
+    padding-top: var(--space-xl);
+    border-top: var(--stroke-hair) solid var(--color-border-subtle);
+  }
+  .menu-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+  }
+  .menu-group > .caption {
+    text-align: right;
+  }
+  .menu-item {
+    width: 100%;
+    justify-content: flex-end;
+    gap: var(--space-xs);
+  }
+  /* Your other bands (#68): lighter than pages, so they read as choices. */
+  .menu-switch {
+    display: flex;
+    align-items: center;
+    min-height: 2rem;
+    padding: 0 10px;
+    color: var(--color-text-secondary);
+    font-family: var(--type-display);
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .menu-switch:hover,
+  .menu-switch:focus-visible {
+    background: var(--color-bg-hover);
+    color: var(--color-text-primary);
+  }
+  .menu-item-after {
+    margin-top: var(--space-xs);
+  }
+
+  /* Phones: the main pages as a select-like menu in the header row, between
+     the logo and the burger (which sits absolute at the right). */
+  .nav-picker-slot {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 14rem;
+    margin-left: auto;
+    margin-right: calc(var(--control-height) + var(--space-sm));
+  }
+  .nav-picker {
+    position: relative;
+  }
+  .nav-picker > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    list-style: none;
+    cursor: pointer;
+    font-weight: 500;
+  }
+  .nav-picker > summary::-webkit-details-marker {
+    display: none;
+  }
+  .nav-picker[open] > summary > svg {
+    rotate: 180deg;
+  }
+  .nav-picker-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    left: 0;
+    z-index: 40;
+    min-width: 12rem;
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    background: var(--color-bg-surface);
+    box-shadow: var(--shadow-hard);
+  }
+  .nav-picker-menu li + li {
+    border-top: var(--stroke-hair) solid var(--color-border-subtle);
+  }
+  .nav-picker-menu a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--control-height);
+    padding: 0 12px;
+  }
+  .nav-picker-menu a:hover {
+    background: var(--color-bg-hover);
+  }
+  .nav-picker-menu a[aria-current="page"] {
+    font-weight: 600;
+  }
+
+  /* Mobile menu (Figma App Header, Viewport=Mobile), under 960px: the
+     full header row needs about 920px. A <details>, so it
+     opens without JavaScript. Open, the button turns ink and shows Close. */
+  .mobile-menu > summary {
+    list-style: none;
+    cursor: pointer;
+  }
+  .mobile-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+  /* Open, it stays ink even under the pointer: on phones a tap leaves
+     :hover stuck, which would flip it back to paper. */
+  .mobile-menu[open] > summary,
+  .mobile-menu[open] > summary:hover {
+    background: var(--color-accent-primary);
+    color: var(--color-text-inverse);
+  }
+  .mobile-menu[open] > summary .icon-menu,
+  .mobile-menu:not([open]) > summary .icon-close {
+    display: none;
+  }
+  /* Open, the menu floats over the page: the header row (logo and close
+     button) stays sharp, everything behind it blurs, and tapping the blur
+     closes it. The panel sits 12px under the 36px header row. */
+  .menu-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: color-mix(in srgb, var(--color-bg-ground) 55%, transparent);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+  .menu-panel {
+    position: absolute;
+    top: calc(var(--space-lg) + var(--control-height) + var(--space-md));
+    right: var(--space-lg);
+    left: var(--space-lg);
+    /* Wider than a phone, it hangs from the button instead of spanning. */
+    @media (width >= 40rem) {
+      left: auto;
+      width: 22rem;
+    }
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xl);
+    /* Taller than the screen (admins, short phones): it scrolls on its own,
+       down to a gap above the bottom edge, without scrolling the page. */
+    max-height: calc(100dvh - var(--space-lg) - var(--control-height) - var(--space-md) - var(--space-lg));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    background: var(--color-bg-surface);
+    padding: var(--space-lg);
+  }
+  /* Buttons keep their height in a scrolling panel. */
+  .menu-panel > * {
+    flex-shrink: 0;
+  }
+  .mobile-menu > summary {
+    z-index: 30;
+  }
+
+  /* Open and close: the panel fades and slides 8px down into place, the
+     blur fades, 300ms ease-in-out. ::details-content keeps the panel
+     rendered while it fades out (browsers without it just close at once).
+     Reduced motion turns transitions off, so it simply appears. */
+  .mobile-menu::details-content {
+    transition: content-visibility var(--menu-motion) allow-discrete;
+  }
+  .menu-panel,
+  .menu-backdrop {
+    opacity: 0;
+    transition:
+      opacity var(--menu-motion),
+      translate var(--menu-motion);
+  }
+  .menu-panel {
+    translate: 0 -8px;
+  }
+  /* Fading out, it no longer catches taps. */
+  .mobile-menu:not([open]) .menu-panel,
+  .mobile-menu:not([open]) .menu-backdrop {
+    pointer-events: none;
+  }
+  .mobile-menu[open] .menu-panel,
+  .mobile-menu[open] .menu-backdrop {
+    opacity: 1;
+    translate: 0 0;
+  }
+  @starting-style {
+    .mobile-menu[open] .menu-panel,
+    .mobile-menu[open] .menu-backdrop {
+      opacity: 0;
+    }
+    .mobile-menu[open] .menu-panel {
+      translate: 0 -8px;
+    }
+  }
+  .header-row {
+    position: relative;
+    z-index: 30;
+  }
+}
