@@ -198,3 +198,14 @@ test("Look up's details fill a Discover row's blanks, never its links", () => {
   assert.match(row.notes, /^Discover, 2026-11-20\.[\s\S]*\nLook up, 2026-11-20\.$/);
   assert.deepEqual(withDetails(row, null), row);
 });
+
+test("a cut-off answer keeps the entries that finished", () => {
+  const text =
+    '```json\n{"found": [{"name": "Done Example", "source": "https://x.example", "why": "has a } in it"}, {"name": "Half Exa';
+  const { found, dropped } = readDiscoverAnswer(text, ["https://x.example"], "venue", "Oakland, CA", new Set());
+  assert.deepEqual(
+    found.map((c) => c.name),
+    ["Done Example"],
+  );
+  assert.deepEqual(dropped, ["the answer was cut off, so only the entries before that are here"]);
+});

@@ -176,6 +176,33 @@ export function billsOrder<T extends { kind?: string }>(venues: T[]): T[] {
 
 const str = (v: unknown, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
+/** Each finished {...} entry of the answer's "found" list, even when the list itself never closes. */
+export function completeEntries(text: string): unknown[] {
+  const start = /"found"\s*:\s*\[/.exec(text);
+  if (!start) return [];
+  const out: unknown[] = [];
+  let depth = 0;
+  let from = -1;
+  let inString = false;
+  for (let i = start.index + start[0].length; i < text.length; i++) {
+    const ch = text[i];
+    if (inString) {
+      if (ch === "\\") i++;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') inString = true;
+    else if (ch === "{") {
+      if (depth++ === 0) from = i;
+    } else if (ch === "}" && depth > 0 && --depth === 0) {
+      try {
+        out.push(JSON.parse(text.slice(from, i + 1)));
+      } catch {
+        // Skip an entry that isn't JSON.
+      }
+    } else if (ch === "]" && depth === 0) break;
+  }
+  return out;
+}
+
 /**
  * The answer's candidates that check out: a source the search returned, not
  * already known, not listed twice. Everything left out is in `dropped`.
@@ -194,7 +221,11 @@ export function readDiscoverAnswer(
   try {
     data = JSON.parse(block ?? "");
   } catch {
-    return { found: [], dropped: ["the answer wasn't readable"] };
+    // A long list can run out of room mid-entry: keep the entries that finished.
+    const whole = completeEntries(text);
+    if (!whole.length) return { found: [], dropped: ["the answer wasn't readable"] };
+    data = { found: whole };
+    dropped.push("the answer was cut off, so only the entries before that are here");
   }
   const seen = new Set(searched.map(linkKey));
   const taken = new Set(known);
