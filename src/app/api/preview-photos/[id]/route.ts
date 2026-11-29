@@ -1,7 +1,7 @@
-import sharp from "sharp";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { PHOTO_BUCKET, PHOTO_WIDTHS } from "@/lib/photos/urls";
+import { isPhotoWidth } from "@/lib/photos/urls";
+import { sizedPhoto } from "@/lib/photos/sized";
 import { isUuid } from "@/lib/ids";
 import { notFound } from "@/lib/http";
 
@@ -18,16 +18,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const admin = createAdminClient();
   if (!path || !admin) return notFound();
 
-  const { data: file, error } = await admin.storage.from(PHOTO_BUCKET).download(path);
-  if (error || !file) return notFound();
-
   const asked = Number(new URL(request.url).searchParams.get("w"));
-  const w = (PHOTO_WIDTHS as readonly number[]).includes(asked) ? asked : 320;
-  const body = await sharp(Buffer.from(await file.arrayBuffer()))
-    .resize({ width: w, withoutEnlargement: true })
-    .webp({ quality: 80 })
-    .toBuffer();
-  return new Response(new Uint8Array(body), {
+  const body = await sizedPhoto(admin, path, isPhotoWidth(asked) ? asked : 320);
+  if (!body) return notFound();
+  return new Response(body, {
     headers: {
       "Content-Type": "image/webp",
       // An hour, so Keep Private takes it off soon after.

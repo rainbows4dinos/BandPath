@@ -5,7 +5,7 @@ import { PREVIEW_TAG } from "@/lib/preview/tag";
 import { getMembership } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { readSettings } from "./settings";
-import { PHOTO_BUCKET } from "./urls";
+import { PHOTO_BUCKET, withSizes } from "./urls";
 import { layerOf } from "@/lib/connections/band-details";
 import type { ConnectionStatus } from "@/lib/connections/labels";
 import { isUuid, UUID_SOURCE } from "@/lib/ids";
@@ -68,7 +68,7 @@ export async function savePhoto(
   const stale = [row.photo_path, row.photo_original_path].filter(
     (p): p is string => Boolean(p) && p !== photo.path && p !== photo.originalPath,
   );
-  if (stale.length) await supabase.storage.from(PHOTO_BUCKET).remove(stale);
+  if (stale.length) await supabase.storage.from(PHOTO_BUCKET).remove(withSizes(stale));
 
   revalidatePath(`/connections/${row.id}`);
   revalidatePath("/");
@@ -89,7 +89,7 @@ export async function removePhoto(connectionId: string): Promise<Result> {
   if (error) return { error: "Couldn't remove the photo. Try again." };
 
   const files = [row.photo_path, row.photo_original_path].filter((p): p is string => Boolean(p));
-  if (files.length) await supabase.storage.from(PHOTO_BUCKET).remove(files);
+  if (files.length) await supabase.storage.from(PHOTO_BUCKET).remove(withSizes(files));
 
   revalidatePath(`/connections/${row.id}`);
   revalidatePath("/");
@@ -104,7 +104,7 @@ export async function discardUpload(connectionId: string, paths: string[]): Prom
   const { supabase, row, folder } = found;
   const keep = new Set([row.photo_path, row.photo_original_path]);
   const mine = paths.filter((p) => (inFolder(p, folder, false) || inFolder(p, folder, true)) && !keep.has(p));
-  if (mine.length) await supabase.storage.from(PHOTO_BUCKET).remove(mine);
+  if (mine.length) await supabase.storage.from(PHOTO_BUCKET).remove(withSizes(mine));
   return {};
 }
 

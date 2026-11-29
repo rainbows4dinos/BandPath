@@ -5,7 +5,7 @@ import { refreshAfterSave } from "@/lib/refresh";
 import { requireMembership } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { pairsOf } from "./duplicates";
-import { PHOTO_BUCKET } from "@/lib/photos/urls";
+import { PHOTO_BUCKET, withSizes } from "@/lib/photos/urls";
 import { isUuid } from "@/lib/ids";
 import { DB_ERROR, isDbError } from "@/lib/supabase/errors";
 
@@ -42,14 +42,14 @@ export async function mergeConnections(_prev: MergeState, formData: FormData): P
     ...(photo ? { p_photo: photo } : {}),
   });
   if (error) {
-    if (photo) await supabase.storage.from(PHOTO_BUCKET).remove([photo.path, photo.original_path]);
+    if (photo) await supabase.storage.from(PHOTO_BUCKET).remove(withSizes([photo.path, photo.original_path]));
     return { error: mergeError(error) };
   }
   if (photo) {
     // Someone added a photo to the kept one in the meantime: it stays, the copy goes.
     const { data: kept } = await supabase.from("connections").select("photo_path").eq("id", keep).maybeSingle();
     if (kept && kept.photo_path !== photo.path) {
-      await supabase.storage.from(PHOTO_BUCKET).remove([photo.path, photo.original_path]);
+      await supabase.storage.from(PHOTO_BUCKET).remove(withSizes([photo.path, photo.original_path]));
     }
   }
 
@@ -63,7 +63,7 @@ export async function mergeConnections(_prev: MergeState, formData: FormData): P
 async function purgeOldMerges(supabase: Client) {
   const { data: due } = await supabase.rpc("merged_photos_due");
   if (due?.length) {
-    const { error } = await supabase.storage.from(PHOTO_BUCKET).remove(due);
+    const { error } = await supabase.storage.from(PHOTO_BUCKET).remove(withSizes(due));
     if (error) return;
   }
   await supabase.rpc("purge_merged_connections");
@@ -91,7 +91,7 @@ async function copyPhoto(supabase: Client, keep: string, merge: string[]) {
   const b = a.error ? a : await bucket.copy(from.photo_original_path, original);
   if (a.error || b.error) {
     // No photo is better than a half-copied one; the merge goes ahead.
-    await bucket.remove([path, original]);
+    await bucket.remove(withSizes([path, original]));
     return null;
   }
   return { path, original_path: original, settings: from.photo_settings, alt: from.photo_alt };
@@ -129,7 +129,7 @@ export async function undoMerge(mergeId: string): Promise<UndoState> {
       .eq("id", merge.keep_id)
       .maybeSingle();
     if (kept && kept.photo_path !== copied.path) {
-      await supabase.storage.from(PHOTO_BUCKET).remove([copied.path, copied.original_path]);
+      await supabase.storage.from(PHOTO_BUCKET).remove(withSizes([copied.path, copied.original_path]));
     }
   }
   refreshAfterSave();
