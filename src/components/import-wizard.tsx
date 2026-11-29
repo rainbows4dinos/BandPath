@@ -3,17 +3,26 @@
 import Link from "next/link";
 import Papa from "papaparse";
 import { Upload } from "@carbon/icons-react";
-import { useId, useMemo, useState, useTransition } from "react";
-import { NO_STATUS, STATUSES, STATUS_LABELS, formatType, type ConnectionStatus } from "@/lib/connections/labels";
+import { useId, useMemo, useReducer, useState, useTransition } from "react";
+import { NO_STATUS, STATUSES, STATUS_LABELS, formatType } from "@/lib/connections/labels";
 
 import { venueLine, venueTypeLabels } from "@/lib/connections/venue-details";
 import { ImportPhotos } from "@/components/import-photos";
-import { lookupTowns, runImport, type ImportResult, type TownMatches } from "@/lib/import/actions";
+import { lookupTowns, runImport, type TownMatches } from "@/lib/import/actions";
+import {
+  backFromReview,
+  initialWizard,
+  wizard,
+  type Pickable,
+  type Saved,
+  type Sheet,
+  type WizardAction,
+  type WizardState,
+} from "@/lib/import/wizard";
 import {
   SHEET_KINDS,
   TARGETS,
   buildRows,
-  guessMapping,
   matchRows,
   memberLabel,
   unwrapCell,
@@ -22,9 +31,6 @@ import {
   type Target,
 } from "@/lib/import/rows";
 
-// Heard Of is retired (#358).
-type Pickable = Exclude<ConnectionStatus, "neutral">;
-
 type Existing = {
   id: string;
   name: string;
@@ -32,25 +38,14 @@ type Existing = {
   group_type: string | null;
   catalog_no: number | null;
 };
-type Sheet = { fileName: string; headers: string[]; data: string[][] };
-type Step = "file" | "columns" | "towns" | "review" | "done";
+type Dispatch = (action: WizardAction) => void;
 
 // Spreadsheet import (#148): a CSV in, a review, then one save. Nothing is
-// written until Import; the save is all or nothing.
+// written until Import; the save is all or nothing. The steps' state is one
+// reducer (src/lib/import/wizard.ts).
 export function ImportWizard({ existing }: { existing: Existing[] }) {
-  const [step, setStep] = useState<Step>("file");
-  const [sheet, setSheet] = useState<Sheet | null>(null);
-  const [kind, setKind] = useState<SheetKind>("bands");
-  const [status, setStatus] = useState<Pickable | null>(null);
-  const [mapping, setMapping] = useState<Target[]>([]);
-  const [defaultTown, setDefaultTown] = useState("");
-  const [towns, setTowns] = useState<TownMatches[]>([]);
-  const [placeFor, setPlaceFor] = useState<Record<string, number | null>>({});
-  const [excluded, setExcluded] = useState<Set<number>>(new Set());
-  const [error, setError] = useState("");
-  const [result, setResult] = useState<Extract<ImportResult, { ok: true }> | null>(null);
-  // Photo links to run through the copier once the import's saved (#321).
-  const [photos, setPhotos] = useState<{ id: string; url: string }[]>([]);
+  const [state, dispatch] = useReducer(wizard, initialWizard);
+  const { step, sheet, kind, status, mapping, defaultTown, placeFor, excluded, error, result } = state;
   // Leaving stops the photo pass, so the way out waits for it.
   const [addingPhotos, setAddingPhotos] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -73,25 +68,22 @@ export function ImportWizard({ existing }: { existing: Existing[] }) {
   }, [built, existing]);
 
   function readFile(file: File) {
-    setError("");
+    dispatch({ type: "reading" });
     Papa.parse<string[]>(file, {
       skipEmptyLines: "greedy",
       complete: (res) => {
         const [headers = [], ...data] = res.data;
         if (!headers.length || !data.length) {
-          setError("That file doesn't have a header row and at least one row under it.");
+          dispatch({ type: "failed", error: "That file doesn't have a header row and at least one row under it." });
           return;
         }
-        setSheet({ fileName: file.name, headers, data: data.map((row) => row.map(unwrapCell)) });
+        dispatch({
+          type: "read",
+          sheet: { fileName: file.name, headers, data: data.map((row) => row.map(unwrapCell)) },
+        });
       },
-      error: () => setError("Couldn't read that file. Save it as CSV and try again."),
+      error: () => dispatch({ type: "failed", error: "Couldn't read that file. Save it as CSV and try again." }),
     });
-  }
-
-  function toColumns() {
-    if (!sheet) return;
-    setMapping(guessMapping(sheet.headers, kind));
-    setStep("columns");
   }
 
   function toTowns() {
@@ -104,22 +96,16 @@ export function ImportWizard({ existing }: { existing: Existing[] }) {
           .filter(Boolean),
       ),
     ];
-    if (!texts.length) {
-      setTowns([]);
-      setStep("review");
-      return;
-    }
+    if (!texts.length) return dispatch({ type: "noTowns" });
     startTransition(async () => {
       const found = await lookupTowns(texts);
-      setTowns(found);
-      setPlaceFor((prev) => Object.fromEntries(found.map((t) => [t.text, prev[t.text] ?? t.options[0]?.id ?? null])));
-      setStep("towns");
+      dispatch({ type: "townsFound", towns: found });
     });
   }
 
   function save() {
     if (!built) return;
-    setError("");
+    dispatch({ type: "saving" });
     const picked = rows
       .filter((r) => !excluded.has(r.line))
       .map(({ line, town, ...r }) => ({
@@ -130,16 +116,13 @@ export function ImportWizard({ existing }: { existing: Existing[] }) {
     startTransition(async () => {
       const res = await runImport(picked);
       if (res.ok) {
-        setPhotos(picked.flatMap((r, i) => (r.photo_url && res.ids[i] ? [{ id: res.ids[i], url: r.photo_url }] : [])));
-        setResult(res);
-        setStep("done");
-      } else setError(res.error);
+        const photos = picked.flatMap((r, i) =>
+          r.photo_url && res.ids[i] ? [{ id: res.ids[i], url: r.photo_url }] : [],
+        );
+        dispatch({ type: "saved", result: res, photos });
+      } else dispatch({ type: "failed", error: res.error });
     });
   }
-
-  const included = rows.filter((r) => !excluded.has(r.line));
-  const nNew = included.filter((r) => !matches.has(r.line)).length;
-  const nFill = included.length - nNew;
 
   return (
     <div className="flex flex-col gap-6">
@@ -167,232 +150,285 @@ export function ImportWizard({ existing }: { existing: Existing[] }) {
           kind={kind}
           status={status}
           onFile={readFile}
-          onKind={setKind}
-          onStatus={setStatus}
-          onNext={toColumns}
+          onKind={(kind) => dispatch({ type: "kind", kind })}
+          onStatus={(status) => dispatch({ type: "status", status })}
+          onNext={() => dispatch({ type: "toColumns" })}
         />
       ) : null}
-
       {step === "columns" && sheet ? (
-        <section className="flex flex-col gap-4" aria-labelledby="cols-h">
-          <h2 id="cols-h" className="display-s">
-            Where each column goes
-          </h2>
-          <p className="text-sm text-muted">
-            Guessed from the headers. Anything Seeens can&rsquo;t read, or marked with a ? (&ldquo;Chris?&rdquo;), goes
-            into notes instead of a field.
-          </p>
-          <div className="flex flex-col divide-y divide-[var(--color-border-subtle)] border border-strong bg-surface">
-            {sheet.headers.map((h, i) => {
-              const samples = sheet.data
-                .map((row) => row[i]?.trim())
-                .filter(Boolean)
-                .slice(0, 3);
-              return (
-                <div key={i} className="grid gap-2 p-3 sm:grid-cols-[1fr_16rem] sm:items-center">
-                  <div className="min-w-0">
-                    <p className="font-medium break-words">{h.trim() || `Column ${i + 1}`}</p>
-                    <p className="truncate text-sm text-muted">{samples.join(" · ") || "Empty"}</p>
-                  </div>
-                  <label className="sr-only" htmlFor={`col-${i}`}>
-                    Where {h || `column ${i + 1}`} goes
-                  </label>
-                  <select
-                    id={`col-${i}`}
-                    className="field"
-                    value={mapping[i]}
-                    onChange={(e) => setMapping((m) => m.map((t, j) => (j === i ? (e.target.value as Target) : t)))}
-                  >
-                    {(Object.keys(TARGETS) as Target[])
-                      .filter((t) => !("venue" in TARGETS[t]) || kind === "venues" || kind === "mixed")
-                      .map((t) => (
-                        <option key={t} value={t}>
-                          {TARGETS[t].label}
-                        </option>
-                      ))}
-                  </select>
-                </div>
-              );
-            })}
-          </div>
-          {!mapping.includes("name") ? (
-            <p className="text-sm font-medium text-error">Pick the column with names.</p>
-          ) : null}
-          <div className="flex flex-col gap-2">
-            <label htmlFor="default-town" className="label">
-              Town for rows without one <span className="font-normal text-muted">(optional)</span>
-            </label>
-            <input
-              id="default-town"
-              className="field sm:max-w-80"
-              value={defaultTown}
-              onChange={(e) => setDefaultTown(e.target.value)}
-              placeholder="Portland, OR"
-            />
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              className="button-primary"
-              disabled={!mapping.includes("name") || pending}
-              onClick={toTowns}
-            >
-              {pending ? "Looking up towns…" : "Next"}
-            </button>
-            <button type="button" className="button-secondary" onClick={() => setStep("file")}>
-              Back
-            </button>
-          </div>
-        </section>
+        <ColumnsStep state={state} sheet={sheet} dispatch={dispatch} pending={pending} onNext={toTowns} />
       ) : null}
-
-      {step === "towns" ? (
-        <section className="flex flex-col gap-4" aria-labelledby="towns-h">
-          <h2 id="towns-h" className="display-s">
-            Which towns?
-          </h2>
-          <p className="text-sm text-muted">Each town in the sheet, matched to a place. Change any that are wrong.</p>
-          <div className="flex flex-col gap-3">
-            {towns.map((t, i) => (
-              <div key={t.text} className="grid gap-2 sm:grid-cols-[12rem_1fr] sm:items-center">
-                <label htmlFor={`town-${i}`} className="font-medium break-words">
-                  {t.text}
-                </label>
-                <select
-                  id={`town-${i}`}
-                  className="field"
-                  value={placeFor[t.text] ?? ""}
-                  onChange={(e) =>
-                    setPlaceFor((p) => ({ ...p, [t.text]: e.target.value ? Number(e.target.value) : null }))
-                  }
-                >
-                  {t.options.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.label}
-                    </option>
-                  ))}
-                  <option value="">{t.options.length ? "None of these: leave blank" : "No match: leave blank"}</option>
-                </select>
-              </div>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <button type="button" className="button-primary" onClick={() => setStep("review")}>
-              Next
-            </button>
-            <button type="button" className="button-secondary" onClick={() => setStep("columns")}>
-              Back
-            </button>
-          </div>
-        </section>
-      ) : null}
-
+      {step === "towns" ? <TownsStep state={state} dispatch={dispatch} /> : null}
       {step === "review" && built ? (
-        <section className="flex flex-col gap-4" aria-labelledby="review-h">
-          <h2 id="review-h" className="display-s">
-            Review
-          </h2>
-          <p className="text-sm">
-            <strong>{nNew}</strong> new, <strong>{nFill}</strong> already here (only their blanks get filled in; nothing
-            they have is changed)
-            {skipped.length ? (
-              <>
-                , <strong>{skipped.length}</strong> skipped
-              </>
-            ) : null}
-            . Untick any you don&rsquo;t want.
-          </p>
-          {skipped.length ? (
-            <details className="text-sm">
-              <summary className="cursor-pointer text-muted">Skipped lines</summary>
-              <ul className="flex flex-col gap-1 pt-2">
-                {skipped.map((s) => (
-                  <li key={s.line}>
-                    Line {s.line}: {s.reason}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          ) : null}
-          <ul className="flex flex-col divide-y divide-[var(--color-border-subtle)] border border-strong bg-surface">
-            {rows.map((r) => (
-              <ReviewRow
-                key={r.line}
-                row={r}
-                match={matches.get(r.line) ?? null}
-                town={townLabel(r, defaultTown, towns, placeFor)}
-                on={!excluded.has(r.line)}
-                onToggle={(on) =>
-                  setExcluded((x) => {
-                    const next = new Set(x);
-                    if (on) next.delete(r.line);
-                    else next.add(r.line);
-                    return next;
-                  })
-                }
-              />
-            ))}
-          </ul>
-          <div className="flex flex-wrap gap-3">
-            <button type="button" className="button-primary" disabled={pending || !included.length} onClick={save}>
-              {pending ? "Importing…" : `Import ${included.length}`}
-            </button>
-            <button
-              type="button"
-              className="button-secondary"
-              onClick={() => setStep(towns.length ? "towns" : "columns")}
-            >
-              Back
-            </button>
-          </div>
-        </section>
+        <ReviewStep
+          state={state}
+          dispatch={dispatch}
+          rows={rows}
+          matches={matches}
+          skipped={skipped}
+          pending={pending}
+          onSave={save}
+        />
       ) : null}
-
       {step === "done" && result ? (
-        <section role="status" className="flex flex-col items-start gap-3 border border-strong bg-surface p-6">
-          <p className="font-medium">
-            Added {result.added}
-            {result.filled ? `, filled in ${result.filled}` : ""}
-            {result.bookersAdded
-              ? `, ${result.bookersAdded} new ${result.bookersAdded === 1 ? "booker" : "bookers"}`
-              : ""}
-            {result.membersLinked
-              ? `, ${result.membersLinked} ${result.membersLinked === 1 ? "band member" : "band members"}`
-              : ""}
-            .
-          </p>
-          <ImportPhotos wanted={photos} onBusy={setAddingPhotos} />
-          <div className="flex flex-wrap gap-3">
-            {addingPhotos ? (
-              <button type="button" className="button-primary" disabled>
-                Adding Photos…
-              </button>
-            ) : (
-              <Link
-                href={`/directory?type=${kind === "venues" ? "venues" : kind === "people" ? "people" : kind === "mixed" ? "all" : "bands"}${result.importId ? `&import=${result.importId}` : ""}`}
-                className="button-primary"
-              >
-                See Them in the Directory
-              </Link>
-            )}
-            <button
-              type="button"
-              className="button-secondary"
-              disabled={addingPhotos}
-              onClick={() => {
-                setSheet(null);
-                setResult(null);
-                setPhotos([]);
-                setExcluded(new Set());
-                setStep("file");
-              }}
-            >
-              Import Another
-            </button>
-          </div>
-        </section>
+        <DoneStep state={state} result={result} dispatch={dispatch} adding={addingPhotos} onAdding={setAddingPhotos} />
       ) : null}
     </div>
+  );
+}
+
+function ColumnsStep({
+  state: { kind, mapping, defaultTown },
+  sheet,
+  dispatch,
+  pending,
+  onNext: toTowns,
+}: {
+  state: WizardState;
+  sheet: Sheet;
+  dispatch: Dispatch;
+  pending: boolean;
+  onNext: () => void;
+}) {
+  return (
+    <section className="flex flex-col gap-4" aria-labelledby="cols-h">
+      <h2 id="cols-h" className="display-s">
+        Where each column goes
+      </h2>
+      <p className="text-sm text-muted">
+        Guessed from the headers. Anything Seeens can&rsquo;t read, or marked with a ? (&ldquo;Chris?&rdquo;), goes into
+        notes instead of a field.
+      </p>
+      <div className="flex flex-col divide-y divide-[var(--color-border-subtle)] border border-strong bg-surface">
+        {sheet.headers.map((h, i) => {
+          const samples = sheet.data
+            .map((row) => row[i]?.trim())
+            .filter(Boolean)
+            .slice(0, 3);
+          return (
+            <div key={i} className="grid gap-2 p-3 sm:grid-cols-[1fr_16rem] sm:items-center">
+              <div className="min-w-0">
+                <p className="font-medium break-words">{h.trim() || `Column ${i + 1}`}</p>
+                <p className="truncate text-sm text-muted">{samples.join(" · ") || "Empty"}</p>
+              </div>
+              <label className="sr-only" htmlFor={`col-${i}`}>
+                Where {h || `column ${i + 1}`} goes
+              </label>
+              <select
+                id={`col-${i}`}
+                className="field"
+                value={mapping[i]}
+                onChange={(e) => dispatch({ type: "column", index: i, target: e.target.value as Target })}
+              >
+                {(Object.keys(TARGETS) as Target[])
+                  .filter((t) => !("venue" in TARGETS[t]) || kind === "venues" || kind === "mixed")
+                  .map((t) => (
+                    <option key={t} value={t}>
+                      {TARGETS[t].label}
+                    </option>
+                  ))}
+              </select>
+            </div>
+          );
+        })}
+      </div>
+      {!mapping.includes("name") ? <p className="text-sm font-medium text-error">Pick the column with names.</p> : null}
+      <div className="flex flex-col gap-2">
+        <label htmlFor="default-town" className="label">
+          Town for rows without one <span className="font-normal text-muted">(optional)</span>
+        </label>
+        <input
+          id="default-town"
+          className="field sm:max-w-80"
+          value={defaultTown}
+          onChange={(e) => dispatch({ type: "defaultTown", town: e.target.value })}
+          placeholder="Portland, OR"
+        />
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <button
+          type="button"
+          className="button-primary"
+          disabled={!mapping.includes("name") || pending}
+          onClick={toTowns}
+        >
+          {pending ? "Looking up towns…" : "Next"}
+        </button>
+        <button type="button" className="button-secondary" onClick={() => dispatch({ type: "go", step: "file" })}>
+          Back
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function TownsStep({ state: { towns, placeFor }, dispatch }: { state: WizardState; dispatch: Dispatch }) {
+  return (
+    <section className="flex flex-col gap-4" aria-labelledby="towns-h">
+      <h2 id="towns-h" className="display-s">
+        Which towns?
+      </h2>
+      <p className="text-sm text-muted">Each town in the sheet, matched to a place. Change any that are wrong.</p>
+      <div className="flex flex-col gap-3">
+        {towns.map((t, i) => (
+          <div key={t.text} className="grid gap-2 sm:grid-cols-[12rem_1fr] sm:items-center">
+            <label htmlFor={`town-${i}`} className="font-medium break-words">
+              {t.text}
+            </label>
+            <select
+              id={`town-${i}`}
+              className="field"
+              value={placeFor[t.text] ?? ""}
+              onChange={(e) =>
+                dispatch({ type: "place", text: t.text, id: e.target.value ? Number(e.target.value) : null })
+              }
+            >
+              {t.options.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.label}
+                </option>
+              ))}
+              <option value="">{t.options.length ? "None of these: leave blank" : "No match: leave blank"}</option>
+            </select>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <button type="button" className="button-primary" onClick={() => dispatch({ type: "go", step: "review" })}>
+          Next
+        </button>
+        <button type="button" className="button-secondary" onClick={() => dispatch({ type: "go", step: "columns" })}>
+          Back
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function ReviewStep({
+  state,
+  dispatch,
+  rows,
+  matches,
+  skipped,
+  pending,
+  onSave: save,
+}: {
+  state: WizardState;
+  dispatch: Dispatch;
+  rows: DraftRow[];
+  matches: Map<number, Existing>;
+  skipped: { line: number; reason: string }[];
+  pending: boolean;
+  onSave: () => void;
+}) {
+  const { excluded, defaultTown, towns, placeFor } = state;
+  const included = rows.filter((r) => !excluded.has(r.line));
+  const nNew = included.filter((r) => !matches.has(r.line)).length;
+  const nFill = included.length - nNew;
+  return (
+    <section className="flex flex-col gap-4" aria-labelledby="review-h">
+      <h2 id="review-h" className="display-s">
+        Review
+      </h2>
+      <p className="text-sm">
+        <strong>{nNew}</strong> new, <strong>{nFill}</strong> already here (only their blanks get filled in; nothing
+        they have is changed)
+        {skipped.length ? (
+          <>
+            , <strong>{skipped.length}</strong> skipped
+          </>
+        ) : null}
+        . Untick any you don&rsquo;t want.
+      </p>
+      {skipped.length ? (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-muted">Skipped lines</summary>
+          <ul className="flex flex-col gap-1 pt-2">
+            {skipped.map((s) => (
+              <li key={s.line}>
+                Line {s.line}: {s.reason}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+      <ul className="flex flex-col divide-y divide-[var(--color-border-subtle)] border border-strong bg-surface">
+        {rows.map((r) => (
+          <ReviewRow
+            key={r.line}
+            row={r}
+            match={matches.get(r.line) ?? null}
+            town={townLabel(r, defaultTown, towns, placeFor)}
+            on={!excluded.has(r.line)}
+            onToggle={(on) => dispatch({ type: "toggle", line: r.line, on })}
+          />
+        ))}
+      </ul>
+      <div className="flex flex-wrap gap-3">
+        <button type="button" className="button-primary" disabled={pending || !included.length} onClick={save}>
+          {pending ? "Importing…" : `Import ${included.length}`}
+        </button>
+        <button
+          type="button"
+          className="button-secondary"
+          onClick={() => dispatch({ type: "go", step: backFromReview(state) })}
+        >
+          Back
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function DoneStep({
+  state: { kind, photos },
+  result,
+  dispatch,
+  adding: addingPhotos,
+  onAdding: setAddingPhotos,
+}: {
+  state: WizardState;
+  result: Saved;
+  dispatch: Dispatch;
+  adding: boolean;
+  onAdding: (busy: boolean) => void;
+}) {
+  return (
+    <section role="status" className="flex flex-col items-start gap-3 border border-strong bg-surface p-6">
+      <p className="font-medium">
+        Added {result.added}
+        {result.filled ? `, filled in ${result.filled}` : ""}
+        {result.bookersAdded ? `, ${result.bookersAdded} new ${result.bookersAdded === 1 ? "booker" : "bookers"}` : ""}
+        {result.membersLinked
+          ? `, ${result.membersLinked} ${result.membersLinked === 1 ? "band member" : "band members"}`
+          : ""}
+        .
+      </p>
+      <ImportPhotos wanted={photos} onBusy={setAddingPhotos} />
+      <div className="flex flex-wrap gap-3">
+        {addingPhotos ? (
+          <button type="button" className="button-primary" disabled>
+            Adding Photos…
+          </button>
+        ) : (
+          <Link
+            href={`/directory?type=${kind === "venues" ? "venues" : kind === "people" ? "people" : kind === "mixed" ? "all" : "bands"}${result.importId ? `&import=${result.importId}` : ""}`}
+            className="button-primary"
+          >
+            See Them in the Directory
+          </Link>
+        )}
+        <button
+          type="button"
+          className="button-secondary"
+          disabled={addingPhotos}
+          onClick={() => dispatch({ type: "again" })}
+        >
+          Import Another
+        </button>
+      </div>
+    </section>
   );
 }
 
