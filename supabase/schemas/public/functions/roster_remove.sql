@@ -10,7 +10,7 @@ CREATE OR REPLACE FUNCTION public.roster_remove (
 begin
   if private.my_role(p_workspace_id) is null
     or not exists (select 1 from public.workspaces w where w.id = p_workspace_id and w.kind = 'label') then
-    raise exception 'only a label''s members can change its roster' using errcode = '42501';
+    raise exception 'only a label''s members can change its roster' using errcode = 'SE301';
   end if;
   delete from public.roster_links where workspace_id = p_workspace_id and connection_id = p_connection_id;
   delete from public.affiliations

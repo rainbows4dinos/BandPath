@@ -11,6 +11,7 @@ import { siteOrigin } from "@/lib/origin";
 import { appVersion } from "@/lib/feedback/version";
 import { cleanPath, describeBrowser, isKind, isStatus, kindLabel, type Status } from "@/lib/feedback/labels";
 import { isUuid } from "@/lib/ids";
+import { DB_ERROR, isDbError } from "@/lib/supabase/errors";
 
 // Beta feedback (#71). Testers send it; app admins sort it and close the loop.
 
@@ -43,7 +44,7 @@ export async function sendFeedback(_prev: SendState, formData: FormData): Promis
     p_screenshot_path: shot,
   });
   if (error || !id) {
-    if (error?.message?.includes("too many"))
+    if (isDbError(error, DB_ERROR.tooMany))
       return { error: "That's a lot of feedback in an hour. Try again a bit later." };
     return { error: "Couldn't send it. Your text is still here; try again." };
   }

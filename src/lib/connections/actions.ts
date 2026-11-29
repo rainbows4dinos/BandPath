@@ -22,6 +22,7 @@ import { getConnectionValues } from "./queries";
 import { VENUE_KEYS } from "./venue-details";
 import { writeBandLayer } from "./band-layer";
 import type { Json } from "@/lib/supabase/database.types";
+import { DB_ERROR, isDbError } from "@/lib/supabase/errors";
 
 // Venue details replace the keys the form owns; anything else stored (an
 // import's leftovers, another type's details) is kept (#48).
@@ -42,9 +43,8 @@ function saveErrors(error: unknown): ConnectionFormState["errors"] {
   if (e?.code === "23505" && e.message?.includes("connections_one_us_per_workspace")) {
     return { isUs: "Another connection is already marked as your band." };
   }
-  if (e?.message?.includes("a claimed band stays a band"))
-    return { form: "This is your band's listing, so it stays a band." };
-  if (e?.message?.includes("you stay a person")) return { form: "This is you, so it stays a person." };
+  if (isDbError(e, DB_ERROR.claimedStaysBand)) return { form: "This is your band's listing, so it stays a band." };
+  if (isDbError(e, DB_ERROR.youStayAPerson)) return { form: "This is you, so it stays a person." };
   return { form: SAVE_FAILED };
 }
 

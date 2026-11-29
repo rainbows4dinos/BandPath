@@ -10,14 +10,14 @@ CREATE OR REPLACE FUNCTION public.set_member_role (
   AS $function$
 begin
   if private.my_role(p_workspace_id) is distinct from 'owner' then
-    raise exception 'owners only' using errcode = 'insufficient_privilege';
+    raise exception 'owners only' using errcode = 'SE101';
   end if;
   perform 1 from public.workspace_members where workspace_id = p_workspace_id for update;
   if p_role = 'member' and not exists (
     select 1 from public.workspace_members
     where workspace_id = p_workspace_id and role = 'owner' and user_id <> p_user_id
   ) then
-    raise exception 'a band needs an owner' using errcode = 'check_violation';
+    raise exception 'a band needs an owner' using errcode = 'SE102';
   end if;
   update public.workspace_members set role = p_role where workspace_id = p_workspace_id and user_id = p_user_id;
   if not found then

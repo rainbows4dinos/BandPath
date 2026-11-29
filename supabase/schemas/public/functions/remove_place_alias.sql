@@ -8,7 +8,7 @@ CREATE OR REPLACE FUNCTION public.remove_place_alias (
   AS $function$
 begin
   if not public.is_moderator() then
-    raise exception 'only moderators' using errcode = '42501';
+    raise exception 'only moderators' using errcode = 'SE404';
   end if;
   delete from public.place_aliases where lower(alias) = lower(btrim(p_alias));
 end;

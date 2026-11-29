@@ -9,7 +9,7 @@ create temp table tc as select * from public.connections with no data;
 alter table tc add column status public.connection_status, add column played_together boolean,
   add column notes text, add column email text, add column phone text, add column archived_at timestamptz;
 
-select plan(44);
+select plan(46);
 
 insert into auth.users (id, email) values
   ('ae111111-1111-1111-1111-111111111111', 'merge-alex@example.com'),
@@ -133,7 +133,7 @@ select is((select connection_id from public.outreach_entries where id = 'ae50000
 select is((select array_agg(description || ':' || status order by description) from public.next_actions where workspace_id = 'aeaaaaaa-0000-0000-0000-0000000000a1'),
   array['G1 plan:open', 'G2 plan:open', 'Kept plan:open'], 'closed plans reopen');
 select throws_ok(format('select public.undo_merge(%L)', (select id from made where k = 'm1')),
-  '23514', 'that merge was already undone', 'undo once');
+  'SE504', 'that merge was already undone', 'undo once');
 
 -- Not duplicates.
 insert into public.connection_not_duplicates (workspace_id, connection_a, connection_b)
@@ -166,7 +166,23 @@ select is(private.purge_merged('aeaaaaaa-0000-0000-0000-0000000000a1'), 1, 'purg
 set local role authenticated;
 select is(public.merged_target('aec00000-0000-0000-0000-0000000000b2'), 'aec00000-0000-0000-0000-00000000000a'::uuid, 'its old id still redirects');
 select throws_ok(format('select public.undo_merge(%L)', (select id from made where k = 'm2')),
-  '23514', 'that merge is more than 30 days old', 'and it can''t be undone');
+  'SE503', 'that merge is more than 30 days old', 'and it can''t be undone');
+
+-- Your band can only be merged into a group.
+reset role;
+insert into public.connections (id, workspace_id, name, kind, person_roles, group_type, is_us) values
+  ('aec00000-0000-0000-0000-0000000000e1', 'aeaaaaaa-0000-0000-0000-0000000000a1', 'Us', 'group', '{}', 'band', true),
+  ('aec00000-0000-0000-0000-0000000000e2', 'aeaaaaaa-0000-0000-0000-0000000000a1', 'Someone', 'person', '{musician}', null, false);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"ae111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
+select throws_ok($$ select public.merge_connections('aec00000-0000-0000-0000-0000000000e2', '{aec00000-0000-0000-0000-0000000000e1}') $$,
+  'SE501', 'our band can only be merged into a group', 'your band can''t be merged into a person');
+
+-- Undo goes newest first: once the kept one is merged again, that comes first.
+insert into made values ('m4', public.merge_connections('aec00000-0000-0000-0000-0000000000c2', '{aec00000-0000-0000-0000-0000000000c1}'));
+insert into made values ('m5', public.merge_connections('aec00000-0000-0000-0000-0000000000e2', '{aec00000-0000-0000-0000-0000000000c2}'));
+select throws_ok(format('select public.undo_merge(%L)', (select id from made where k = 'm4')),
+  'SE502', 'undo the later merge first', 'a merge whose kept one was merged again waits');
 
 select * from finish();
 rollback;

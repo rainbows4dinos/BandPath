@@ -15,7 +15,7 @@ begin
   where workspace_id = p_workspace_id and user_id = auth.uid() and connection_id is null;
   if not found then
     if exists (select 1 from public.workspace_members where workspace_id = p_workspace_id and user_id = auth.uid()) then
-      raise exception 'already linked' using errcode = 'unique_violation';
+      raise exception 'already linked' using errcode = 'SE203';
     end if;
     raise exception 'not a member' using errcode = 'insufficient_privilege';
   end if;

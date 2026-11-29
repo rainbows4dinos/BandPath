@@ -133,7 +133,7 @@ select set_config('request.jwt.claims', '{"sub":"d4444444-4444-4444-4444-4444444
 select lives_ok($$ select public.revoke_moderator('d3333333-3333-3333-3333-333333333333') $$, 'an admin removes a moderator');
 select set_config('request.jwt.claims', '{"sub":"d3333333-3333-3333-3333-333333333333","role":"authenticated"}', true);
 select throws_ok($$ select public.moderate_connection('d0500000-0000-0000-0000-000000000002', 'X', 'person', '{booker}', null, '{}', '[]'::jsonb) $$,
-  '42501', null, 'who can''t moderate any more');
+  'SE404', null, 'who can''t moderate any more');
 
 select * from finish();
 rollback;

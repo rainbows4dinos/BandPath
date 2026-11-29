@@ -8,6 +8,7 @@ import { refreshAfterSave } from "@/lib/refresh";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { DB_ERROR, isDbError } from "@/lib/supabase/errors";
 
 // Account settings (#67). Email and password changes go through Supabase
 // Auth; nothing sensitive is kept in app tables.
@@ -111,7 +112,7 @@ export async function leaveBand(workspaceId: string): Promise<FormState> {
     p_workspace_id: workspaceId,
   });
   if (error) {
-    if (error.message?.includes("last owner")) {
+    if (isDbError(error, DB_ERROR.lastOwner)) {
       return {
         error: "You're the only owner. Make someone else an owner first.",
       };

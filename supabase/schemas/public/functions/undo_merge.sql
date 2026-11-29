@@ -20,13 +20,13 @@ begin
     raise exception 'merge not found' using errcode = 'no_data_found';
   end if;
   if m.undone_at is not null then
-    raise exception 'that merge was already undone' using errcode = 'check_violation';
+    raise exception 'that merge was already undone' using errcode = 'SE504';
   end if;
   if m.purged_at is not null or m.merged_at < now() - interval '30 days' then
-    raise exception 'that merge is more than 30 days old' using errcode = 'check_violation';
+    raise exception 'that merge is more than 30 days old' using errcode = 'SE503';
   end if;
   if exists (select 1 from public.connections c where c.id = m.keep_id and c.merged_into is not null) then
-    raise exception 'undo the later merge first' using errcode = 'check_violation';
+    raise exception 'undo the later merge first' using errcode = 'SE502';
   end if;
 
   perform 1 from public.connections c where c.id = m.keep_id or c.id = any(m.merged_ids) for update;

@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(35);
+select plan(36);
 
 insert into auth.users (id, email) values
   ('5b111111-1111-1111-1111-111111111111', 'ib-admin@example.com'),
@@ -94,9 +94,9 @@ select is((select band || ' ' || mine || ' ' || joined from public.listing_claim
 select lives_ok($$ select public.moderate_connection('5bcccccc-0000-0000-0000-000000000002', 'Wet Paint!', 'group', '{}', 'band',
   '{shows}', '[{"label":"Bandcamp","url":"https://wetpaint.example.com"}]') $$, 'the claimed band fixes its details');
 select throws_ok($$ select public.moderate_connection('5bcccccc-0000-0000-0000-000000000002', 'Wet Paint!', 'group', '{}', 'venue',
-  '{}', '[]') $$, '23514', 'a claimed band stays a band', 'and it stays a band');
+  '{}', '[]') $$, 'SE402', 'a claimed band stays a band', 'and it stays a band');
 select throws_ok($$ select public.moderate_connection('5bcccccc-0000-0000-0000-000000000004', 'The Hall', 'group', '{}', 'venue',
-  '{}', '[]') $$, '42501', null, 'but can''t fix other listings');
+  '{}', '[]') $$, 'SE404', null, 'but can''t fix other listings');
 select is((select (public.set_keep_private(array['5bcccccc-0000-0000-0000-000000000002'::uuid], true) ->> 'refused')::int), 1,
   'the claimed band can''t keep it private');
 
@@ -126,9 +126,21 @@ select set_config('request.jwt.claims', '{"sub":"5b111111-1111-1111-1111-1111111
 select is(public.cancel_band_invite((select v::uuid from t where k = 'c1')), 'Cancel Me', 'the admin cancels it');
 select is((select count(*)::int from public.list_bands() where name = 'Cancel Me'), 0, 'the band is gone');
 select throws_ok($$ select public.cancel_band_invite((select split_part(v, '|', 2)::uuid from t where k = 'b1')) $$,
-  '23514', 'invite closed', 'an accepted invite can''t be canceled');
+  'SE106', 'invite closed', 'an accepted invite can''t be canceled');
 reset role;
 select is((select count(*)::int from public.connections where name = 'Cancel Me'), 0, 'and its own listing went with it');
+
+-- A band someone already joined can't be canceled out from under them.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"5b111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
+insert into t select 'c2', invite_id || '|' || workspace_id from public.invite_band(null, 'Joined Already', null, null);
+reset role;
+insert into public.workspace_members (workspace_id, user_id, role, display_name)
+  select split_part(v, '|', 2)::uuid, '5b222222-2222-2222-2222-222222222222', 'member', 'Early' from t where k = 'c2';
+set local role authenticated;
+select throws_ok($$ select public.cancel_band_invite((select split_part(v, '|', 1)::uuid from t where k = 'c2')) $$,
+  'SE107', 'band has members', 'a band someone joined can''t be canceled');
+reset role;
 
 select * from finish();
 rollback;

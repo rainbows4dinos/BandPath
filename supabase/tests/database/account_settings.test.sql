@@ -31,7 +31,7 @@ select is((select display_name from public.workspace_members where user_id = 'ac
 select throws_ok($$ select public.update_my_display_name('   ') $$, '23514', null, 'a name can''t be blank');
 
 select throws_ok($$ select public.leave_workspace('acaaaaaa-0000-0000-0000-0000000000a1') $$,
-  '23514', 'the last owner can''t leave', 'the last owner stays');
+  'SE103', 'the last owner can''t leave', 'the last owner stays');
 select lives_ok($$ select public.leave_workspace('acaaaaaa-0000-0000-0000-0000000000b2') $$, 'a member can leave');
 select is((select count(*)::int from public.workspace_members where workspace_id = 'acaaaaaa-0000-0000-0000-0000000000b2'), 0,
   'and that band is gone from their list');

@@ -11,16 +11,16 @@ import { memberInvite } from "@/lib/email/invites";
 import type { WorkspaceKind } from "@/lib/band/kind";
 import { siteOrigin } from "@/lib/origin";
 import { isUuid } from "@/lib/ids";
+import { DB_ERROR, isDbError } from "@/lib/supabase/errors";
 
 // Band Settings and invites (#69). The database checks who may do what;
 // these turn its answers into plain messages.
 
 export type BandState = { error?: string; done?: string; link?: string };
 
-function ownersOnly(error: { message?: string }) {
-  if (error.message?.includes("owners only")) return "Only owners can do that.";
-  if (error.message?.includes("a band needs an owner"))
-    return "A band needs an owner. Make someone else an owner first.";
+function ownersOnly(error: { code?: string }) {
+  if (isDbError(error, DB_ERROR.ownersOnly)) return "Only owners can do that.";
+  if (isDbError(error, DB_ERROR.bandNeedsOwner)) return "A band needs an owner. Make someone else an owner first.";
   return null;
 }
 
@@ -157,8 +157,7 @@ export async function renewInviteLink(inviteId: string): Promise<BandState> {
     p_invite_id: inviteId,
   });
   if (error || !data) {
-    if (error?.message?.includes("sender or an owner"))
-      return { error: "Only whoever sent it, or an owner, can do that." };
+    if (isDbError(error, DB_ERROR.senderOrOwner)) return { error: "Only whoever sent it, or an owner, can do that." };
     return { error: "Couldn't make a link. Try again." };
   }
   revalidatePath("/band");
@@ -205,8 +204,7 @@ export async function revokeInvite(inviteId: string): Promise<BandState> {
     p_invite_id: inviteId,
   });
   if (error) {
-    if (error.message?.includes("sender or an owner"))
-      return { error: "Only whoever sent it, or an owner, can revoke it." };
+    if (isDbError(error, DB_ERROR.senderOrOwner)) return { error: "Only whoever sent it, or an owner, can revoke it." };
     return { error: "Couldn't revoke it. Try again." };
   }
   revalidatePath("/band");
@@ -232,8 +230,9 @@ async function join(token: string, displayName: string | null): Promise<JoinStat
     p_display_name: displayName,
   });
   if (error) {
-    if (error.message?.includes("wrong email")) return { error: "This invite is for a different email address." };
-    if (error.message?.includes("closed")) return { error: "This invite has been used, revoked, or has run out." };
+    if (isDbError(error, DB_ERROR.wrongEmail)) return { error: "This invite is for a different email address." };
+    if (isDbError(error, DB_ERROR.inviteClosed))
+      return { error: "This invite has been used, revoked, or has run out." };
     return { error: "Couldn't join. Try again." };
   }
   // Open the band you just joined, even if you're in others.

@@ -35,7 +35,7 @@ begin
   -- A burst limit, so a stuck button can't flood the inbox.
   if (select count(*) from public.feedback
       where user_id = auth.uid() and created_at > now() - interval '1 hour') >= 20 then
-    raise exception 'too many' using errcode = 'check_violation';
+    raise exception 'too many' using errcode = 'SE701';
   end if;
 
   insert into public.feedback

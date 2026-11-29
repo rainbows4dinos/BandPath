@@ -9,6 +9,7 @@ import { emailConfigured, sendEmail } from "@/lib/email/send";
 import { siteOrigin } from "@/lib/origin";
 import type { BandState } from "@/lib/band/actions";
 import { isUuid } from "@/lib/ids";
+import { DB_ERROR, isDbError } from "@/lib/supabase/errors";
 
 // A label invites its roster (#298): a label's owner invites a band on the
 // label to claim its listing. The database checks it's the label's owner
@@ -103,10 +104,10 @@ export async function searchRosterBands(q: string): Promise<BandMatch[]> {
   });
 }
 
-function rosterError(message: string) {
-  if (message.includes("only a label")) return "Only the label's members can change its roster.";
-  if (message.includes("only bands")) return "Only bands go on a roster.";
-  if (message.includes("a name is required")) return "Type the band's name.";
+function rosterError(error: { code?: string } | null) {
+  if (isDbError(error, DB_ERROR.labelMembersOnly)) return "Only the label's members can change its roster.";
+  if (isDbError(error, DB_ERROR.onlyBandsOnRoster)) return "Only bands go on a roster.";
+  if (isDbError(error, DB_ERROR.nameRequired)) return "Type the band's name.";
   return "Couldn't save. Try again.";
 }
 
@@ -119,7 +120,7 @@ export async function addToRoster(connectionId: string): Promise<RosterResult> {
     p_workspace_id: membership.workspaceId,
     p_connection_id: connectionId,
   });
-  if (error) return { error: rosterError(error.message) };
+  if (error) return { error: rosterError(error) };
   refreshAfterSave();
   return { id: connectionId };
 }
@@ -132,7 +133,7 @@ export async function addNewToRoster(name: string): Promise<RosterResult> {
     p_workspace_id: membership.workspaceId,
     p_name: name.trim(),
   });
-  if (error || !data) return { error: rosterError(error?.message ?? "") };
+  if (error || !data) return { error: rosterError(error) };
   refreshAfterSave();
   return { id: data };
 }
@@ -146,7 +147,7 @@ export async function removeFromRoster(connectionId: string): Promise<RosterResu
     p_workspace_id: membership.workspaceId,
     p_connection_id: connectionId,
   });
-  if (error) return { error: rosterError(error.message) };
+  if (error) return { error: rosterError(error) };
   refreshAfterSave();
   return {};
 }
