@@ -1,5 +1,5 @@
 import { createBrowserClient } from "@supabase/ssr";
-import type { Database } from "./database.types";
+import type { Database } from "./database";
 import { getSupabaseEnv } from "./env";
 
 // Supabase client for Client Components.
