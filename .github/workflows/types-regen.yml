@@ -1,0 +1,35 @@
+# One-time, for #391, removed before merging: regenerates
+# src/lib/supabase/database.types.ts from a database built by the migrations
+# and commits it to this branch.
+name: Types regen (#391)
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/types-regen.yml"
+
+jobs:
+  regen:
+    if: github.head_ref == 'types-391'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.head_ref }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v2
+      - run: supabase start -x realtime,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - run: npm run db:types
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/lib/supabase/database.types.ts
+          git commit -m "Regenerate database types (#391)" || echo "nothing to commit"
+          git push
