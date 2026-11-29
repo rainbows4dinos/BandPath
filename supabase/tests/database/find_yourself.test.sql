@@ -48,7 +48,7 @@ select set_config('request.jwt.claims', '{"sub":"7a333333-3333-3333-3333-3333333
 select is((select count(*)::int from public.findable_people('7aaaaaaa-0000-0000-0000-0000000000b2') where name = 'Lee Example'), 0,
   'a linked person isn''t findable for anyone else');
 select throws_ok($$ select public.link_me_to_person('7aaaaaaa-0000-0000-0000-0000000000b2', '7acccccc-0000-0000-0000-000000000001') $$,
-  '23505', 'someone else', 'or linkable');
+  'SE201', 'someone else', 'or linkable');
 select is((select count(*)::int from public.findable_people('7aaaaaaa-0000-0000-0000-0000000000b2') where name = 'Kept Quiet'), 0,
   'but not to someone outside that band');
 
@@ -57,7 +57,7 @@ select set_config('request.jwt.claims', '{"sub":"7a111111-1111-1111-1111-1111111
 select lives_ok($$ select public.moderate_connection('7acccccc-0000-0000-0000-000000000001', 'Lee Example', 'person', '{musician,booker}',
   null, '{}', '[]') $$, 'Lee fixes their own details');
 select throws_ok($$ select public.moderate_connection('7acccccc-0000-0000-0000-000000000001', 'Lee Example', 'group', '{}',
-  'band', '{}', '[]') $$, '23514', 'you stay a person', 'and stays a person');
+  'band', '{}', '[]') $$, 'SE403', 'you stay a person', 'and stays a person');
 -- Even kept private by the band that added them.
 reset role;
 select set_config('request.jwt.claims', '', true);

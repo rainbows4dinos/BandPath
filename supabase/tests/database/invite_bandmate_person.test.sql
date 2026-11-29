@@ -45,7 +45,7 @@ select is(
   (select in_band from public.invitable_bandmates('6daaaaaa-0000-0000-0000-0000000000a1') where name = 'Dru Example'),
   true, 'marked as in the band');
 select throws_ok($$ select * from public.create_invite('6daaaaaa-0000-0000-0000-0000000000a1', null, null, 'member',
-  '6dcccccc-0000-0000-0000-000000000004') $$, '23514', 'not a person here', 'another band''s private person can''t be named');
+  '6dcccccc-0000-0000-0000-000000000004') $$, 'SE202', 'not a person here', 'another band''s private person can''t be named');
 
 -- Invite Mae by her person; the invite takes her name.
 insert into t select 'mae', token from public.create_invite('6daaaaaa-0000-0000-0000-0000000000a1', 'ib-mate@example.com', null, 'member',
@@ -75,7 +75,7 @@ select set_config('request.jwt.claims', '{"sub":"6d111111-1111-1111-1111-1111111
 select is((select count(*)::int from public.invitable_bandmates('6daaaaaa-0000-0000-0000-0000000000a1') where name = 'Mae Example'), 0,
   'a linked person drops out of the list');
 select throws_ok($$ select * from public.create_invite('6daaaaaa-0000-0000-0000-0000000000a1', null, null, 'member',
-  '6dcccccc-0000-0000-0000-000000000002') $$, '23505', 'someone else', 'and can''t be named again');
+  '6dcccccc-0000-0000-0000-000000000002') $$, 'SE201', 'someone else', 'and can''t be named again');
 
 -- Someone outside the band sees nobody.
 select set_config('request.jwt.claims', '{"sub":"6d333333-3333-3333-3333-333333333333","role":"authenticated"}', true);

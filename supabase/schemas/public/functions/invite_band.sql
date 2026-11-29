@@ -46,10 +46,10 @@ begin
   if p_person_id is not null then
     select * into v_person from public.connections c where c.id = p_person_id;
     if not found or v_person.kind <> 'person' or v_person.merged_into is not null then
-      raise exception 'not a person' using errcode = 'check_violation';
+      raise exception 'not a person' using errcode = 'SE202';
     end if;
     if exists (select 1 from public.workspace_members m where m.connection_id = p_person_id) then
-      raise exception 'someone else' using errcode = 'unique_violation';
+      raise exception 'someone else' using errcode = 'SE201';
     end if;
     v_name := coalesce(v_name, left(v_person.name, 80));
   end if;

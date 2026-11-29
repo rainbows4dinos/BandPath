@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getMembership } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/ids";
+import { DB_ERROR, isDbError } from "@/lib/supabase/errors";
 
 // Town nicknames (#234): where a scene name like "LA Punk" or "PDX Garage"
 // finds its town. Suggestions on the Scenes page; the list itself is kept
@@ -42,9 +43,9 @@ export async function addNickname(_prev: NicknameState, formData: FormData): Pro
   const supabase = await createClient();
   const { error } = await supabase.rpc("add_place_alias", { p_alias: alias, p_place_id: Number(placeId) });
   if (error) {
-    if (error.message.includes("already a nickname")) return { error: `${alias} is already a nickname.` };
-    if (error.message.includes("not a nickname")) return { error: "Use letters and numbers, 2 to 40 characters." };
-    if (error.message.includes("only moderators")) return { error: "Only moderators can add nicknames." };
+    if (isDbError(error, DB_ERROR.alreadyNickname)) return { error: `${alias} is already a nickname.` };
+    if (isDbError(error, DB_ERROR.notANickname)) return { error: "Use letters and numbers, 2 to 40 characters." };
+    if (isDbError(error, DB_ERROR.moderatorsOnly)) return { error: "Only moderators can add nicknames." };
     return { error: "Couldn't add it. Try again." };
   }
   revalidatePath("/scenes/nicknames");

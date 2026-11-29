@@ -11,7 +11,7 @@ declare
   v_name text := btrim(coalesce(p_name, ''));
 begin
   if private.my_role(p_workspace_id) is distinct from 'owner' then
-    raise exception 'owners only' using errcode = 'insufficient_privilege';
+    raise exception 'owners only' using errcode = 'SE101';
   end if;
   if char_length(v_name) not between 1 and 80 then
     raise exception 'band name must be 1 to 80 characters' using errcode = 'check_violation';

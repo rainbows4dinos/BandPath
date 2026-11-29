@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(20);
+select plan(21);
 
 insert into auth.users (id, email) values
   ('8a111111-1111-1111-1111-111111111111', 'tn-member@example.com'),
@@ -67,10 +67,11 @@ select is((select count(*)::int from public.scene_suggestions('8aaaaaaa-0000-000
   0, 'and the suggestion goes');
 
 -- Moderators keep the list.
-select throws_ok($$ select public.add_place_alias('Sac Town', 5389489) $$, '42501', 'only moderators', 'members can''t add nicknames');
+select throws_ok($$ select public.add_place_alias('Sac Town', 5389489) $$, 'SE404', 'only moderators', 'members can''t add nicknames');
 select set_config('request.jwt.claims', '{"sub":"8a222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
 select lives_ok($$ select public.add_place_alias('Sac Town', 5389489) $$, 'a moderator adds one');
-select throws_ok($$ select public.add_place_alias('pdx', 5389489) $$, '23505', 'already a nickname', 'no repeats, any case');
+select throws_ok($$ select public.add_place_alias('pdx', 5389489) $$, 'SE601', 'already a nickname', 'no repeats, any case');
+select throws_ok($$ select public.add_place_alias('!!', 5389489) $$, 'SE602', 'not a nickname', 'letters and numbers only');
 
 select * from finish();
 rollback;

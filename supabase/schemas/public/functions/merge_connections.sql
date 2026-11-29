@@ -52,7 +52,7 @@ begin
   end if;
   if not k.is_us and k.kind <> 'group'
      and exists (select 1 from public.connections c where c.id = any(v_ids) and c.is_us) then
-    raise exception 'our band can only be merged into a group' using errcode = 'check_violation';
+    raise exception 'our band can only be merged into a group' using errcode = 'SE501';
   end if;
 
   perform set_config('seeens.merging', 'on', true);

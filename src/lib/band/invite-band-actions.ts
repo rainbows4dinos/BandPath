@@ -8,6 +8,7 @@ import { ownerInvite } from "@/lib/email/invites";
 import { siteOrigin } from "@/lib/origin";
 import { toKind, type WorkspaceKind } from "@/lib/band/kind";
 import { isUuid } from "@/lib/ids";
+import { DB_ERROR, isDbError } from "@/lib/supabase/errors";
 
 // Invite a band (#68) or a label (#298), for app admins: its first owner gets an invite, and
 // the band claims its listing in the directory (or gets a new one). The
@@ -129,7 +130,7 @@ export async function cancelBandInvite(inviteId: string): Promise<InviteBandStat
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("cancel_band_invite", { p_invite_id: inviteId });
   if (error || !data) {
-    if (error?.message.includes("has members")) return { error: "Someone already joined. Refresh the page." };
+    if (isDbError(error, DB_ERROR.bandHasMembers)) return { error: "Someone already joined. Refresh the page." };
     return { error: "That invite was used or closed. Refresh the page." };
   }
   revalidatePath("/admin/bands");

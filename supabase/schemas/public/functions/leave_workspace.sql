@@ -20,7 +20,7 @@ begin
     select 1 from public.workspace_members
     where workspace_id = p_workspace_id and role = 'owner' and user_id <> auth.uid()
   ) then
-    raise exception 'the last owner can''t leave' using errcode = 'check_violation';
+    raise exception 'the last owner can''t leave' using errcode = 'SE103';
   end if;
 
   delete from public.workspace_members where workspace_id = p_workspace_id and user_id = auth.uid();

@@ -50,10 +50,10 @@ begin
     if not found or v_person.kind <> 'person' or v_person.merged_into is not null
       or not (v_person.workspace_id = p_workspace_id or not v_person.keep_private
         or private.member_of_my_band(p_person_id, p_workspace_id)) then
-      raise exception 'not a person here' using errcode = 'check_violation';
+      raise exception 'not a person here' using errcode = 'SE202';
     end if;
     if exists (select 1 from public.workspace_members m where m.connection_id = p_person_id) then
-      raise exception 'someone else' using errcode = 'unique_violation';
+      raise exception 'someone else' using errcode = 'SE201';
     end if;
     v_name := coalesce(v_name, left(v_person.name, 80));
   end if;
@@ -64,7 +64,7 @@ begin
       where i.invited_by = auth.uid() and i.accepted_at is null and i.revoked_at is null and i.expires_at > now()) >= 20
      or (select count(*) from public.invites i
       where i.invited_by = auth.uid() and i.created_at > now() - interval '1 day') >= 30 then
-    raise exception 'too many invites' using errcode = 'program_limit_exceeded';
+    raise exception 'too many invites' using errcode = 'SE701';
   end if;
 
   select display_name into v_inviter from public.workspace_members

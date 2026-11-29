@@ -9,7 +9,7 @@ CREATE OR REPLACE FUNCTION public.remove_member (
   AS $function$
 begin
   if private.my_role(p_workspace_id) is distinct from 'owner' then
-    raise exception 'owners only' using errcode = 'insufficient_privilege';
+    raise exception 'owners only' using errcode = 'SE101';
   end if;
   if p_user_id = auth.uid() then
     raise exception 'leave instead' using errcode = 'check_violation';

@@ -32,15 +32,15 @@ declare
   v_by_band text := coalesce(v_band_claim, v_person_claim);
 begin
   if not v_moderator and v_by_band is null then
-    raise exception 'only moderators can edit other bands'' records' using errcode = '42501';
+    raise exception 'only moderators can edit other bands'' records' using errcode = 'SE404';
   end if;
   -- A moderator's fix is a moderator's, even on their own band's listing.
   if v_moderator then
     v_by_band := null;
   elsif v_band_claim is not null and (p_kind is distinct from 'group' or p_group_type is distinct from 'band') then
-    raise exception 'a claimed band stays a band' using errcode = '23514';
+    raise exception 'a claimed band stays a band' using errcode = 'SE402';
   elsif v_band_claim is null and p_kind is distinct from 'person' then
-    raise exception 'you stay a person' using errcode = '23514';
+    raise exception 'you stay a person' using errcode = 'SE403';
   end if;
 
   -- Kept private is fine for your own person (your bands can see it).
@@ -54,7 +54,7 @@ begin
     raise exception 'connection changed since it was opened' using errcode = 'PT409';
   end if;
   if p_name is null or trim(p_name) = '' then
-    raise exception 'a name is required' using errcode = '23514';
+    raise exception 'a name is required' using errcode = 'SE401';
   end if;
 
   -- Town: the record's band's locality for the place, added if it's new.

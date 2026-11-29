@@ -20,11 +20,11 @@ begin
     raise exception 'invite not found' using errcode = 'no_data_found';
   end if;
   if i.accepted_at is not null or i.revoked_at is not null or i.expires_at <= now() then
-    raise exception 'invite closed' using errcode = 'check_violation';
+    raise exception 'invite closed' using errcode = 'SE106';
   end if;
   select lower(u.email) into v_email from auth.users u where u.id = auth.uid();
   if i.email is not null and i.email is distinct from v_email then
-    raise exception 'wrong email' using errcode = 'insufficient_privilege';
+    raise exception 'wrong email' using errcode = 'SE105';
   end if;
 
   v_name := coalesce(

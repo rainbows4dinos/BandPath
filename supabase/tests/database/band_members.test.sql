@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(13);
+select plan(14);
 
 insert into auth.users (id, email) values
   ('b4111111-1111-1111-1111-111111111111', 'lineup-alex@example.com'),
@@ -116,6 +116,17 @@ select throws_ok(
 );
 
 -- Someone outside the workspace.
+-- At most 40 at a time (#375: SE701).
+select throws_ok(
+  $$select public.add_band_members(
+    'b4aaaaaa-0000-0000-0000-0000000000a1', 'b4c00000-0000-0000-0000-000000000001',
+    (select jsonb_agg(jsonb_build_object('name', 'Member ' || i, 'roles', '', 'former', false, 'person_id', null))
+       from generate_series(1, 41) i)
+  )$$,
+  'SE701', 'too many rows',
+  'at most 40 rows at a time'
+);
+
 select set_config('request.jwt.claims', '{"sub":"b4333333-3333-3333-3333-333333333333","role":"authenticated"}', true);
 select throws_ok(
   $$select public.add_band_members(

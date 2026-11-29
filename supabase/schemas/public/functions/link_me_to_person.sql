@@ -17,12 +17,12 @@ begin
     select 1 from public.connections
     where id = p_connection_id and kind = 'person' and merged_into is null
   ) or not (private.can_see_connection(p_connection_id) or private.member_of_my_band(p_connection_id, p_workspace_id)) then
-    raise exception 'not a person here' using errcode = 'check_violation';
+    raise exception 'not a person here' using errcode = 'SE202';
   end if;
   if exists (
     select 1 from public.workspace_members where connection_id = p_connection_id and user_id <> auth.uid()
   ) then
-    raise exception 'someone else' using errcode = 'unique_violation';
+    raise exception 'someone else' using errcode = 'SE201';
   end if;
   perform private.link_me(p_connection_id, p_workspace_id);
 end;

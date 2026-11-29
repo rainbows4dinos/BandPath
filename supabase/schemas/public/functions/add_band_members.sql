@@ -22,7 +22,7 @@ begin
     raise exception 'rows must be a list' using errcode = 'invalid_parameter_value';
   end if;
   if jsonb_array_length(p_rows) > 40 then
-    raise exception 'too many rows' using errcode = 'invalid_parameter_value';
+    raise exception 'too many rows' using errcode = 'SE701';
   end if;
 
   if not exists (

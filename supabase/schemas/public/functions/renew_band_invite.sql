@@ -16,7 +16,7 @@ begin
   set token_hash = private.token_hash(v_token), expires_at = greatest(expires_at, now() + interval '30 days')
   where id = p_invite_id and role = 'owner' and accepted_at is null and revoked_at is null;
   if not found then
-    raise exception 'invite closed' using errcode = 'check_violation';
+    raise exception 'invite closed' using errcode = 'SE106';
   end if;
   return v_token;
 end;

@@ -42,7 +42,7 @@ begin
   end if;
   if (select count(*) from public.invites i join public.workspaces w on w.id = i.workspace_id
       where w.invited_by_workspace = p_workspace_id and i.created_at > now() - interval '1 day') >= 20 then
-    raise exception 'too many today' using errcode = 'check_violation';
+    raise exception 'too many today' using errcode = 'SE701';
   end if;
 
   select * into v_listing from public.connections c where c.id = p_listing_id for update;

@@ -5,6 +5,7 @@ import { refreshAfterSave } from "@/lib/refresh";
 import { requireMembership } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/ids";
+import { DB_ERROR, isDbError } from "@/lib/supabase/errors";
 
 // Your page in the band's directory (#44): link your account to your person,
 // or make one. The database only lets you link yourself.
@@ -20,11 +21,11 @@ export async function linkMe(connectionId: string): Promise<LinkState> {
     p_connection_id: connectionId,
   });
   if (error) {
-    if (error.message?.includes("someone else"))
+    if (isDbError(error, DB_ERROR.linkedToSomeoneElse))
       return {
         error: "That person is already linked to a bandmate's account.",
       };
-    if (error.message?.includes("not a person")) return { error: "Pick a person, not a band or venue." };
+    if (isDbError(error, DB_ERROR.notAPerson)) return { error: "Pick a person, not a band or venue." };
     return { error: "Couldn't link it. Try again." };
   }
   refreshAfterSave();
@@ -50,7 +51,7 @@ export async function makeMyPage(): Promise<LinkState> {
     p_workspace_id: m.workspaceId,
   });
   if (error || !id) {
-    if (error?.message?.includes("already linked")) return { error: "You already have a page. Unlink it first." };
+    if (isDbError(error, DB_ERROR.alreadyLinked)) return { error: "You already have a page. Unlink it first." };
     return { error: "Couldn't make your page. Try again." };
   }
   refreshAfterSave();

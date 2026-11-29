@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(36);
+select plan(37);
 
 insert into auth.users (id, email) values
   ('1a111111-1111-1111-1111-111111111111', 'inv-owner@example.com'),
@@ -58,14 +58,14 @@ select is((select band || ' ' || invited_by || ' ' || status from public.invite_
 -- The wrong person can't use an email invite.
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"1a444444-4444-4444-4444-444444444444","role":"authenticated"}', true);
-select throws_ok(format('select public.accept_invite(%L, null)', (select v from t where k = 'e2')), '42501', 'wrong email', 'only the invited address');
+select throws_ok(format('select public.accept_invite(%L, null)', (select v from t where k = 'e2')), 'SE105', 'wrong email', 'only the invited address');
 
 -- The right person joins, once.
 select set_config('request.jwt.claims', '{"sub":"1a333333-3333-3333-3333-333333333333","role":"authenticated"}', true);
 select is(public.accept_invite((select v from t where k = 'e2'), null), '1aaaaaaa-0000-0000-0000-0000000000a1'::uuid, 'accepting joins the band');
 select is((select role::text || ' ' || display_name from public.workspace_members where user_id = '1a333333-3333-3333-3333-333333333333'),
   'member Nia', 'as the role invited, with the name given');
-select throws_ok(format('select public.accept_invite(%L, null)', (select v from t where k = 'e2')), '23514', 'invite closed', 'single use');
+select throws_ok(format('select public.accept_invite(%L, null)', (select v from t where k = 'e2')), 'SE106', 'invite closed', 'single use');
 select is((select status from public.invite_preview((select v from t where k = 'e2'))), 'used', 'and the page says so');
 
 -- Link invites: anyone with the link, once.
@@ -85,7 +85,11 @@ update public.invites set expires_at = now() - interval '1 minute' where email =
 set local role authenticated;
 select is((select status from public.invite_preview((select v from t where k = 'x1'))), 'expired', 'an old link says it expired');
 select set_config('request.jwt.claims', '{"sub":"1a555555-5555-5555-5555-555555555555","role":"authenticated"}', true);
-select throws_ok(format('select public.accept_invite(%L, null)', (select v from t where k = 'x1')), '23514', 'invite closed', 'and doesn''t work');
+select throws_ok(format('select public.accept_invite(%L, null)', (select v from t where k = 'x1')), 'SE106', 'invite closed', 'and doesn''t work');
+select set_config('request.jwt.claims', '{"sub":"1a111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"1a333333-3333-3333-3333-333333333333","role":"authenticated"}', true);
+select throws_ok(format('select public.revoke_invite(%L)', (select id from public.invites where email = 'gone@example.com')),
+  'SE104', 'only the sender or an owner', 'another member can''t revoke it');
 select set_config('request.jwt.claims', '{"sub":"1a111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
 select lives_ok(format('select public.revoke_invite(%L)', (select id from public.invites where email = 'gone@example.com')), 'an owner can revoke anyone''s');
 select is((select status from public.invite_preview((select v from t where k = 'r1'))), 'revoked', 'a revoked link says so');
@@ -105,15 +109,15 @@ select throws_ok($$ select * from public.create_invite('1aaaaaaa-0000-0000-0000-
 -- Members, roles, and removal.
 select is((select count(*)::int from public.band_members('1aaaaaaa-0000-0000-0000-0000000000a1')), 4, 'members see the band, with emails');
 select throws_ok($$ select public.set_member_role('1aaaaaaa-0000-0000-0000-0000000000a1', '1a333333-3333-3333-3333-333333333333', 'owner') $$,
-  '42501', 'owners only', 'members can''t change roles');
+  'SE101', 'owners only', 'members can''t change roles');
 select throws_ok($$ select public.remove_member('1aaaaaaa-0000-0000-0000-0000000000a1', '1a333333-3333-3333-3333-333333333333') $$,
-  '42501', 'owners only', 'or remove anyone');
+  'SE101', 'owners only', 'or remove anyone');
 select throws_ok($$ select public.rename_band('1aaaaaaa-0000-0000-0000-0000000000a1', 'Max''s Band') $$,
-  '42501', 'owners only', 'or rename the band');
+  'SE101', 'owners only', 'or rename the band');
 select set_config('request.jwt.claims', '{"sub":"1a111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
 select lives_ok($$ select public.set_member_role('1aaaaaaa-0000-0000-0000-0000000000a1', '1a444444-4444-4444-4444-444444444444', 'member') $$, 'an owner changes a role');
 select throws_ok($$ select public.set_member_role('1aaaaaaa-0000-0000-0000-0000000000a1', '1a111111-1111-1111-1111-111111111111', 'member') $$,
-  '23514', 'a band needs an owner', 'but not the last owner''s');
+  'SE102', 'a band needs an owner', 'but not the last owner''s');
 select lives_ok($$ select public.remove_member('1aaaaaaa-0000-0000-0000-0000000000a1', '1a333333-3333-3333-3333-333333333333') $$, 'an owner removes a member');
 select lives_ok($$ select public.rename_band('1aaaaaaa-0000-0000-0000-0000000000a1', '  Renamed Band ') $$, 'and renames the band');
 select is((select name from public.workspaces where id = '1aaaaaaa-0000-0000-0000-0000000000a1'), 'Renamed Band', 'trimmed');

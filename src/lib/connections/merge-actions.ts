@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { pairsOf } from "./duplicates";
 import { PHOTO_BUCKET } from "@/lib/photos/urls";
 import { isUuid } from "@/lib/ids";
+import { DB_ERROR, isDbError } from "@/lib/supabase/errors";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -14,7 +15,7 @@ type Client = Awaited<ReturnType<typeof createClient>>;
 // (merge_connections, undo_merge); these just call it and refresh pages.
 
 function mergeError(error: { code?: string; message?: string }) {
-  if (error.message?.includes("our band can only be merged into a group")) {
+  if (isDbError(error, DB_ERROR.usMergesIntoGroup)) {
     return "Your band can only be merged into a band. Keep your band instead.";
   }
   if (error.code === "P0002") return "One of these was changed or merged in the meantime. Reload and try again.";
@@ -113,10 +114,11 @@ export async function undoMerge(mergeId: string): Promise<UndoState> {
     : undefined;
   const { error } = await supabase.rpc("undo_merge", { p_merge: mergeId });
   if (error) {
-    if (error.message?.includes("later merge"))
+    if (isDbError(error, DB_ERROR.laterMergeFirst))
       return { error: "This one was merged again since. Undo that merge first." };
-    if (error.message?.includes("30 days")) return { error: "It's been more than 30 days, so this can't be undone." };
-    if (error.message?.includes("already undone") && merge)
+    if (isDbError(error, DB_ERROR.mergeTooOld))
+      return { error: "It's been more than 30 days, so this can't be undone." };
+    if (isDbError(error, DB_ERROR.alreadyUndone) && merge)
       redirect(`/connections/${merge.keep_id}?unmerged=${mergeId}`);
     return { error: "Couldn't undo. Nothing changed; try again." };
   }

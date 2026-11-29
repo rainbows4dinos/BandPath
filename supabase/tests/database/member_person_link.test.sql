@@ -28,16 +28,16 @@ select lives_ok($$ select public.link_me_to_person('abaaaaaa-0000-0000-0000-0000
 select is((select connection_id from public.workspace_members where user_id = 'ab111111-1111-1111-1111-111111111111'),
   'ab500000-0000-0000-0000-000000000002'::uuid, 'and it''s linked');
 select throws_ok($$ select public.link_me_to_person('abaaaaaa-0000-0000-0000-0000000000a1', 'ab500000-0000-0000-0000-000000000004') $$,
-  '23514', 'not a person here', 'only a person, not a group');
+  'SE202', 'not a person here', 'only a person, not a group');
 select throws_ok($$ update public.workspace_members set connection_id = 'ab500000-0000-0000-0000-000000000003'
   where user_id = 'ab222222-2222-2222-2222-222222222222' $$, '42501', null, 'no setting anyone''s link directly');
 select throws_ok($$ select public.create_my_person('abaaaaaa-0000-0000-0000-0000000000a1') $$,
-  '23505', 'already linked', 'one person per account');
+  'SE203', 'already linked', 'one person per account');
 
 -- Sam can't take Alex's person, and can't link Alex to anything.
 select set_config('request.jwt.claims', '{"sub":"ab222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
 select throws_ok($$ select public.link_me_to_person('abaaaaaa-0000-0000-0000-0000000000a1', 'ab500000-0000-0000-0000-000000000002') $$,
-  '23505', 'someone else', 'one account per person');
+  'SE201', 'someone else', 'one account per person');
 select lives_ok($$ select public.unlink_me('abaaaaaa-0000-0000-0000-0000000000a1') $$, 'unlinking only touches you');
 select is((select connection_id from public.workspace_members where user_id = 'ab111111-1111-1111-1111-111111111111'),
   'ab500000-0000-0000-0000-000000000002'::uuid, 'so Alex is still linked');

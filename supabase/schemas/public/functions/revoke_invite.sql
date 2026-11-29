@@ -14,7 +14,7 @@ begin
     raise exception 'invite not found' using errcode = 'no_data_found';
   end if;
   if i.invited_by is distinct from auth.uid() and private.my_role(i.workspace_id) <> 'owner' then
-    raise exception 'only the sender or an owner' using errcode = 'insufficient_privilege';
+    raise exception 'only the sender or an owner' using errcode = 'SE104';
   end if;
   update public.invites set revoked_at = now(), revoked_by = auth.uid()
   where id = p_invite_id and accepted_at is null and revoked_at is null;

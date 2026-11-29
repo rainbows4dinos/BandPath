@@ -15,10 +15,10 @@ begin
     raise exception 'invite not found' using errcode = 'no_data_found';
   end if;
   if i.invited_by is distinct from auth.uid() and private.my_role(i.workspace_id) <> 'owner' then
-    raise exception 'only the sender or an owner' using errcode = 'insufficient_privilege';
+    raise exception 'only the sender or an owner' using errcode = 'SE104';
   end if;
   if i.accepted_at is not null or i.revoked_at is not null then
-    raise exception 'invite closed' using errcode = 'check_violation';
+    raise exception 'invite closed' using errcode = 'SE106';
   end if;
   update public.invites
   set token_hash = private.token_hash(v_token), expires_at = greatest(expires_at, now() + interval '30 days')

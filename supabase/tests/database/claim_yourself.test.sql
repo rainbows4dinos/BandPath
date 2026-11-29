@@ -44,7 +44,7 @@ select set_config('request.jwt.claims', '{"sub":"6c111111-1111-1111-1111-1111111
 select is((select keep_private from public.invitable_people() where name = 'Tif Example'), true,
   'admins can pick private people');
 select throws_ok($$ select * from public.invite_band('6ccccccc-0000-0000-0000-000000000002', null, null, null,
-  '6ccccccc-0000-0000-0000-000000000002') $$, '23514', 'not a person', 'the owner''s profile is a person');
+  '6ccccccc-0000-0000-0000-000000000002') $$, 'SE202', 'not a person', 'the owner''s profile is a person');
 insert into t select 'inv', token from public.invite_band('6ccccccc-0000-0000-0000-000000000002', null, 'cy-tif@example.com', null,
   '6ccccccc-0000-0000-0000-000000000003');
 reset role;
@@ -67,7 +67,7 @@ select set_config('request.jwt.claims', '{"sub":"6c111111-1111-1111-1111-1111111
 select is((select count(*)::int from public.invitable_people() where name = 'Tif Example'), 0,
   'a linked person drops out of the picker');
 select throws_ok($$ select * from public.invite_band(null, 'Second Try', null, null, '6ccccccc-0000-0000-0000-000000000003') $$,
-  '23505', 'someone else', 'and can''t be named on another invite');
+  'SE201', 'someone else', 'and can''t be named on another invite');
 
 -- Tif invites Pat, who finds himself though Home Band kept him private.
 select set_config('request.jwt.claims', '{"sub":"6c222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
@@ -82,7 +82,7 @@ select is((select in_band from public.findable_people((select v::uuid from t whe
 select is((select count(*)::int from public.findable_people((select v::uuid from t where k = 'fit')) where name = 'Quinn Example'), 0,
   'other private people aren''t');
 select throws_ok($$ select public.link_me_to_person((select v::uuid from t where k = 'fit'), '6ccccccc-0000-0000-0000-000000000005') $$,
-  '23514', 'not a person here', 'or linkable');
+  'SE202', 'not a person here', 'or linkable');
 select lives_ok($$ select public.link_me_to_person((select v::uuid from t where k = 'fit'), '6ccccccc-0000-0000-0000-000000000004') $$,
   'Pat links himself');
 reset role;
