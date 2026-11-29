@@ -181,6 +181,7 @@ Read the migration it writes before committing both. A few things to know:
 - **Data changes are still hand-written.** Backfills, storage buckets, and place data can't live in schema files. Use `npm run db:migration -- <name>` for those, or add the backfill to the bottom of a generated migration.
 - **New functions need an explicit `anon` revoke.** Supabase gives `anon`, `authenticated`, and `service_role` access to every new function in `public`. End the function's file with `REVOKE ALL ON FUNCTION ... FROM PUBLIC, "anon";` (the existing files show the pattern), and check the generated migration's grants.
 - **CI checks they agree.** The `database` job fails if sync would write a migration, which means a schema file and the migrations disagree. Changes made in the Supabase dashboard aren't seen at all, so make them here.
+- **Types come from the schema too.** After a change the app reads, run `npm run db:types` and commit `src/lib/supabase/database.types.ts`; CI fails if it's out of date. Never edit that file by hand. What the generator gets wrong (it marks every function argument as non-null) is corrected in `src/lib/supabase/database.ts`, which the Supabase clients use.
 - `npm run db:schema` rewrites `supabase/schemas/` from the local database. Run it after `db:reset` if the files ever need rebuilding.
 
 ### Pushing to the hosted project

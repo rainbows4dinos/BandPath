@@ -55,6 +55,22 @@ jobs:
             for f in $(echo "$new" | awk '{print $2}'); do echo "--- $f"; cat "$f"; done
             exit 1
           fi
+      # The app's database types come from the schema (#391). If this fails,
+      # run npm run db:types and commit the result; corrections the generator
+      # can't make go in src/lib/supabase/database.ts.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Types match the schema
+        run: |
+          npm run db:types
+          if ! git diff --quiet -- src/lib/supabase/database.types.ts; then
+            echo "::error::src/lib/supabase/database.types.ts is out of date. Run npm run db:types and commit it."
+            git diff --stat -- src/lib/supabase/database.types.ts
+            exit 1
+          fi
 
   # Smoke tests (#373): the main flows in a real browser, against the built
   # app and a local Supabase with seed.sql (fictional data only). Never the

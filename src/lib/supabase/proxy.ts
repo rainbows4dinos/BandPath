@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import type { Database } from "./database.types";
+import type { Database } from "./database";
 import { getSupabaseEnv } from "./env";
 
 // Refreshes the Supabase auth session on every matched request and writes
