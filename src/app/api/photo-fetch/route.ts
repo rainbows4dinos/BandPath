@@ -1,4 +1,6 @@
-import { isPublic } from "@/lib/photos/public-url";
+import type { Readable } from "node:stream";
+import { publicAddress } from "@/lib/photos/public-url";
+import { pinnedGet } from "@/lib/photos/pinned-get";
 import { getMembership } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { PRIVATE_HEADERS, fail } from "@/lib/http";
@@ -28,21 +30,25 @@ export async function GET(request: Request) {
 
   try {
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-      if (!(await isPublic(url))) return fail(400, "That link isn't a public web address.");
-      const res = await fetch(url, {
-        redirect: "manual",
-        headers: { "user-agent": "Seeens (+https://www.seeens.com)", accept: "image/*" },
-        signal: AbortSignal.timeout(10_000),
+      // Checked, then fetched from that same address (#380), every hop.
+      const to = await publicAddress(url);
+      if (!to) return fail(400, "That link isn't a public web address.");
+      const res = await pinnedGet(url, to, {
+        // Uncompressed: unlike fetch, this doesn't unzip a gzipped reply.
+        headers: { "user-agent": "Seeens (+https://www.seeens.com)", accept: "image/*", "accept-encoding": "identity" },
+        timeoutMs: 10_000,
       });
-      const next = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+      const next = res.status >= 300 && res.status < 400 ? res.header("location") : null;
       if (next) {
+        res.body.destroy();
         url = new URL(next, url);
         continue;
       }
-      if (!res.ok || !res.body) return fail(502, "Couldn't get that photo.");
-      const type = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
-      if (!IMAGE.test(type)) return fail(415, "That link isn't a photo.");
-      if (Number(res.headers.get("content-length") ?? 0) > MAX_BYTES) return fail(413, "That photo is too big.");
+      const done = (status: number, message: string) => (res.body.destroy(), fail(status, message));
+      if (res.status < 200 || res.status >= 300) return done(502, "Couldn't get that photo.");
+      const type = (res.header("content-type") ?? "").split(";")[0].trim().toLowerCase();
+      if (!IMAGE.test(type)) return done(415, "That link isn't a photo.");
+      if (Number(res.header("content-length") ?? 0) > MAX_BYTES) return done(413, "That photo is too big.");
       const bytes = await readCapped(res.body);
       if (!bytes) return fail(413, "That photo is too big.");
       return new Response(bytes, { headers: { ...PRIVATE_HEADERS, "Content-Type": type } });
@@ -53,19 +59,16 @@ export async function GET(request: Request) {
   }
 }
 
-async function readCapped(body: ReadableStream<Uint8Array>): Promise<Uint8Array<ArrayBuffer> | null> {
-  const reader = body.getReader();
+async function readCapped(body: Readable): Promise<Uint8Array<ArrayBuffer> | null> {
   const chunks: Uint8Array[] = [];
   let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
+  for await (const chunk of body as AsyncIterable<Uint8Array>) {
+    size += chunk.byteLength;
     if (size > MAX_BYTES) {
-      await reader.cancel();
+      body.destroy();
       return null;
     }
-    chunks.push(value);
+    chunks.push(chunk);
   }
   const out = new Uint8Array(new ArrayBuffer(size));
   let at = 0;
