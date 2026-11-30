@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { LocalBillsTag } from "@/components/local-bills-tag";
+import { LookingTag } from "@/components/looking-tag";
 import type { ReactNode } from "react";
 import { catalogNo, initials } from "@/lib/connections/card";
 import { directoryHrefFor } from "@/lib/connections/directory";
@@ -124,7 +124,7 @@ export function SharedRecord({
               {claim?.joined && !ours ? <span className="tag">Uses Seeens</span> : null}
               {c.kind === "group" && c.group_type === "band" ? (
                 <Suspense fallback={null}>
-                  <LocalBillsTag id={c.id} />
+                  <LookingTag id={c.id} />
                 </Suspense>
               ) : null}
               {onRoster ? <span className="tag font-semibold">On Our Roster</span> : null}

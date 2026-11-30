@@ -13,16 +13,16 @@ export const HOME_ROWS = [
   { key: "might_know", label: "Bands You Might Know" },
   // Added with #313, so it goes last for anyone who already knows Home.
   { key: "prospect", label: "Down to Play" },
-  // Bands that are up for local bills (#305), near you first. Everyone has
-  // it; a promoter's Home leads with it (#304).
-  { key: "local_bills", label: "Up for Local Bills" },
+  // Bands looking for shows (#409), near you first. Everyone has it; a
+  // promoter's Home leads with it (#304).
+  { key: "looking", label: "Looking for Shows" },
   // A promoter's bands and venues it's worked with (#304).
   { key: "worked_with", label: "Worked With", only: ["promoter"] },
 ] as const satisfies readonly { key: string; label: string; only?: readonly WorkspaceKind[] }[];
 
 // Where a kind's Home starts, before the rest in the order above.
 const LEADS: Partial<Record<WorkspaceKind, readonly string[]>> = {
-  promoter: ["local_bills", "worked_with"],
+  promoter: ["looking", "worked_with"],
 };
 
 export type HomeRowKey = (typeof HOME_ROWS)[number]["key"];

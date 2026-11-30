@@ -13,6 +13,7 @@ import { SuggestedBands } from "@/components/suggested-bands";
 import { gettingStartedShows } from "@/components/getting-started";
 import { kindWords } from "@/lib/band/kind";
 import { loadRoster } from "@/lib/band/roster";
+import { lookingRange } from "@/lib/band/looking";
 
 // Home (#273): your band's own page, pointing into the Directory rather than
 // copying it. Each section loads on its own and steps aside when it has
@@ -415,45 +416,50 @@ async function ourTowns(supabase: Awaited<ReturnType<typeof createClient>>, ws: 
   return known;
 }
 
-// Up for Local Bills (#305): bands that said so, near you first. A promoter's
-// Home leads with it (#304).
-export async function LocalBills() {
+// Looking for Shows (#409): bands whose dates haven't ended, near you
+// first, each with its dates. A promoter's Home leads with it (#304).
+export async function LookingForShows() {
   const membership = await getMembership();
   if (!membership) return null;
+  const today = todayISO(new Date(), membership.timeZone);
   const [supabase, us] = await Promise.all([createClient(), getUsConnection()]);
   const [known, { data }] = await Promise.all([
     ourTowns(supabase, membership.workspaceId, us?.id),
     supabase
-      .from("local_bills")
+      .from("looking_for_shows")
       .select(
-        "since, connections!inner ( id, name, kind, group_type, person_roles, photo_path, inactive_since, merged_into, localities ( name, region, region_code, country, country_code, place_id ) )",
+        "open_from, open_until, connections!inner ( id, name, kind, group_type, person_roles, photo_path, inactive_since, merged_into, localities ( name, region, region_code, country, country_code, place_id ) )",
       )
-      .order("since", { ascending: false })
+      .gte("open_until", today)
+      .order("open_from")
       .limit(60),
   ]);
-  const bands = (data ?? [])
-    .map((r) => r.connections)
-    .filter((c) => c && c.id !== us?.id && !c.inactive_since && !c.merged_into);
+  const bands = (data ?? []).filter(
+    (r) => r.connections && r.connections.id !== us?.id && !r.connections.inactive_since && !r.connections.merged_into,
+  );
   if (!bands.length) return null;
-  const near = bands.filter((c) => c.localities?.place_id && known.has(c.localities.place_id));
-  const shown = [...near, ...bands.filter((c) => !near.includes(c))].slice(0, 12);
+  const isNear = (r: (typeof bands)[number]) =>
+    Boolean(r.connections.localities?.place_id && known.has(r.connections.localities.place_id));
+  const near = bands.filter(isNear);
+  const shown = [...near, ...bands.filter((r) => !isNear(r))].slice(0, 12);
   return (
-    <section aria-labelledby="home-local-bills" className="flex flex-col gap-3">
+    <section aria-labelledby="home-looking" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 id="home-local-bills" className="display-s flex items-center gap-2">
-          Up for Local Bills <span className="text-muted">({near.length || bands.length})</span>
+        <h2 id="home-looking" className="display-s flex items-center gap-2">
+          Looking for Shows <span className="text-muted">({near.length || bands.length})</span>
         </h2>
-        <Link href="/directory?status=local_bills" className="link text-sm">
+        <Link href="/directory?status=looking" className="link text-sm">
           View in the Directory
         </Link>
       </div>
       <ul className="home-shelf">
-        {shown.map((c) => (
+        {shown.map(({ connections: c, ...dates }) => (
           <li key={c.id}>
             <a href={`/connections/${c.id}`} className="home-shelf-item">
               <Print name={c.name} path={c.photo_path} size="m" />
               <span className="block truncate text-sm font-medium">{c.name}</span>
               <span className="caption block truncate">{formatLocality(c.localities as Place) ?? formatType(c)}</span>
+              <span className="caption block truncate">{lookingRange(dates, today)}</span>
             </a>
           </li>
         ))}
