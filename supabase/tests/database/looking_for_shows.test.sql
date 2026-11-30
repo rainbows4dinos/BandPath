@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(11);
+select plan(12);
 
 insert into auth.users (id, email) values
   ('7e111111-1111-1111-1111-111111111111', 'lf-a@example.com'),
@@ -45,7 +45,9 @@ select is((public.directory_page('7eaaaaaa-0000-0000-0000-0000000000a2', false, 
 
 -- A range that's ended doesn't count.
 reset role;
-update public.looking_for_shows set open_from = current_date - 20, open_until = current_date - 1;
+-- Yesterday where the viewing band is (Los Angeles, the default), not in UTC.
+update public.looking_for_shows set open_from = (now() at time zone 'America/Los_Angeles')::date - 20,
+  open_until = (now() at time zone 'America/Los_Angeles')::date - 1;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"7e222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
 select is(jsonb_array_length(public.directory_page('7eaaaaaa-0000-0000-0000-0000000000a2', false, p_looking => true) -> 'rows'), 0,
@@ -58,6 +60,15 @@ select is((select count(*)::int from public.looking_for_shows), 0, 'no until sto
 reset role;
 set local role anon;
 select throws_ok($$ select * from public.looking_for_shows $$, '42501', null, 'signed out sees nothing');
+
+-- Today is the band's (#409): far west of UTC, its today can be UTC's yesterday.
+reset role;
+update public.workspaces set time_zone = 'Pacific/Pago_Pago' where id = '7eaaaaaa-0000-0000-0000-0000000000a1';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"7e111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
+select lives_ok($$ select public.set_looking_for_shows('7eaaaaaa-0000-0000-0000-0000000000a1',
+  (now() at time zone 'Pacific/Pago_Pago')::date, (now() at time zone 'Pacific/Pago_Pago')::date) $$,
+  'until today, in the band''s time zone');
 
 select * from finish();
 rollback;

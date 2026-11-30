@@ -1,9 +1,10 @@
 import "server-only";
 import { loadRoster } from "@/lib/band/roster";
 import { isLooking } from "@/lib/band/looking";
+import { todayISO } from "@/lib/outreach/labels";
 import { liftBand, liftOther } from "./band-details";
 import { readVenueDetails, venueLine, venueTypeLabels } from "./venue-details";
-import { isModerator, requireWorkspaceId, getUsConnection } from "@/lib/auth/dal";
+import { getMembership, isModerator, requireWorkspaceId, getUsConnection } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { listSceneOptions, sceneAndChildren } from "@/lib/scenes/queries";
 import { readFilters, type DirectoryFilters } from "./filters";
@@ -159,6 +160,8 @@ export async function loadDirectoryPage(
     filters.missing ? isModerator() : false,
   ]);
   const archived = filters.archived;
+  // Today where this band is (#409), for Looking for Shows tags.
+  const today = todayISO(new Date(), (await getMembership())?.timeZone);
 
   const { data, error } = await supabase.rpc("directory_page", {
     p_workspace_id: ws,
@@ -257,7 +260,7 @@ export async function loadDirectoryPage(
           inactive_since ? "Not Active" : null,
           onRoster.has(rest.id) ? "On Roster" : null,
           // Looking for Shows (#409): only while the dates last.
-          isLooking(looking_for_shows) ? "Looking for Shows" : null,
+          isLooking(looking_for_shows, today) ? "Looking for Shows" : null,
           r.label_mate ? "Label mate" : null,
           r.shares_member ? "Shares a member" : null,
         ].filter((t): t is string => Boolean(t)),

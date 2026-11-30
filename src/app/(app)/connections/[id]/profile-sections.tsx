@@ -116,7 +116,7 @@ export function ProfileHeader({
           {claim?.joined && !claim.mine ? <span className="tag">Uses Seeens</span> : null}
           {c.kind === "group" && c.group_type === "band" ? (
             <Suspense fallback={null}>
-              <LookingTag id={c.id} />
+              <LookingTag id={c.id} timeZone={tz} />
             </Suspense>
           ) : null}
           {isLabelMateWithUs ? <span className="tag">Label mate</span> : null}

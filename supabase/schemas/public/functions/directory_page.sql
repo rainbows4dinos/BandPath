@@ -41,7 +41,9 @@ CREATE OR REPLACE FUNCTION public.directory_page (
       (select c.id from public.connections c
         where c.workspace_id = p_workspace_id and c.is_us limit 1) as us,
       -- A town is a place: every band's locality for it matches (#185).
-      (select coalesce(l.place_id::text, l.id::text) from public.localities l where l.id = p_town) as town_key
+      (select coalesce(l.place_id::text, l.id::text) from public.localities l where l.id = p_town) as town_key,
+      -- Today where this band is (#409), not in UTC.
+      (select (now() at time zone w.time_zone)::date from public.workspaces w where w.id = p_workspace_id) as today
   ),
   -- Everyone in this half, with its sort key and whether it passes the filters.
   half as (
@@ -108,7 +110,7 @@ CREATE OR REPLACE FUNCTION public.directory_page (
           select r.connection_id from public.label_roster(p_workspace_id) r where r.is_current))
         -- Looking for Shows (#409): bands whose range hasn't ended.
         and (not p_looking or exists (
-          select 1 from public.looking_for_shows lf where lf.connection_id = c.id and lf.open_until >= current_date)) as passes
+          select 1 from public.looking_for_shows lf where lf.connection_id = c.id and lf.open_until >= pr.today)) as passes
     from public.connections c
     cross join params pr
     left join public.localities loc on loc.id = c.locality_id
