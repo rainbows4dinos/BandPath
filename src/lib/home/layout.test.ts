@@ -4,7 +4,15 @@ import { isDefault, resolveLayout } from "./layout.ts";
 
 test("nothing saved is the default order", () => {
   const l = resolveLayout(null, "band");
-  assert.deepEqual(l.shown, ["up_next", "homies", "lets_play", "new_near_you", "might_know", "prospect", "local_bills"]);
+  assert.deepEqual(l.shown, [
+    "up_next",
+    "homies",
+    "lets_play",
+    "new_near_you",
+    "might_know",
+    "prospect",
+    "local_bills",
+  ]);
   assert.deepEqual(l.hidden, []);
   assert.ok(isDefault(l, "band"));
 });
