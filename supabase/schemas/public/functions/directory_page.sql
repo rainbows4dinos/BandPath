@@ -23,7 +23,7 @@ CREATE OR REPLACE FUNCTION public.directory_page (
   p_missing      text                       DEFAULT NULL::text,
   p_import       uuid                       DEFAULT NULL::uuid,
   p_roster       boolean                    DEFAULT false,
-  p_local_bills  boolean                    DEFAULT false
+  p_looking      boolean                    DEFAULT false
 )
   RETURNS jsonb
   LANGUAGE sql
@@ -106,8 +106,9 @@ CREATE OR REPLACE FUNCTION public.directory_page (
         -- A label's own roster (#357): its current bands.
         and (not p_roster or c.id in (
           select r.connection_id from public.label_roster(p_workspace_id) r where r.is_current))
-        -- Up for Local Bills (#305): bands that said so.
-        and (not p_local_bills or exists (select 1 from public.local_bills lb where lb.connection_id = c.id)) as passes
+        -- Looking for Shows (#409): bands whose range hasn't ended.
+        and (not p_looking or exists (
+          select 1 from public.looking_for_shows lf where lf.connection_id = c.id and lf.open_until >= current_date)) as passes
     from public.connections c
     cross join params pr
     left join public.localities loc on loc.id = c.locality_id

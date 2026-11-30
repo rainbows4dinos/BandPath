@@ -771,43 +771,6 @@ export type Database = {
           },
         ];
       };
-      local_bills: {
-        Row: {
-          connection_id: string;
-          since: string;
-          updated_at: string;
-          workspace_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          connection_id: string;
-          since?: string;
-          updated_at?: string;
-          workspace_id: string;
-        };
-        Update: {
-          connection_id?: string;
-          since?: string;
-          updated_at?: string;
-          workspace_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "local_bills_connection_id_fkey";
-            columns: ["connection_id"];
-            isOneToOne: true;
-            referencedRelation: "connections";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "local_bills_workspace_id_fkey";
-            columns: ["workspace_id"];
-            isOneToOne: false;
-            referencedRelation: "workspaces";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       localities: {
         Row: {
           country: string | null;
@@ -859,6 +822,46 @@ export type Database = {
           },
           {
             foreignKeyName: "localities_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      looking_for_shows: {
+        Row: {
+          connection_id: string;
+          open_from: string;
+          open_until: string;
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          connection_id: string;
+          open_from?: string;
+          open_until: string;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          connection_id?: string;
+          open_from?: string;
+          open_until?: string;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "looking_for_shows_connection_id_fkey";
+            columns: ["connection_id"];
+            isOneToOne: true;
+            referencedRelation: "connections";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "looking_for_shows_workspace_id_fkey";
             columns: ["workspace_id"];
             isOneToOne: false;
             referencedRelation: "workspaces";
@@ -1326,7 +1329,7 @@ export type Database = {
           p_kind?: Database["public"]["Enums"]["connection_kind"];
           p_limit?: number;
           p_list_status?: Database["public"]["Enums"]["connection_status"];
-          p_local_bills?: boolean;
+          p_looking?: boolean;
           p_missing?: string;
           p_no_status?: boolean;
           p_person_role?: Database["public"]["Enums"]["person_role"];
@@ -1616,7 +1619,7 @@ export type Database = {
       };
       set_home_layout: { Args: { p_hidden: string[]; p_shown: string[]; p_workspace_id: string }; Returns: undefined };
       set_keep_private: { Args: { p_ids: string[]; p_keep: boolean }; Returns: Json };
-      set_local_bills: { Args: { p_up: boolean; p_workspace_id: string }; Returns: string };
+      set_looking_for_shows: { Args: { p_from: string; p_until: string; p_workspace_id: string }; Returns: undefined };
       set_member_role: {
         Args: { p_role: Database["public"]["Enums"]["member_role"]; p_user_id: string; p_workspace_id: string };
         Returns: undefined;

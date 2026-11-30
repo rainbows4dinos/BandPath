@@ -8,7 +8,7 @@ import { loadHomeLayout } from "@/lib/home/queries";
 import { GettingStarted } from "@/components/getting-started";
 import {
   HomeHeader,
-  LocalBills,
+  LookingForShows,
   MightKnow,
   NewOnSeeens,
   Roster,
@@ -85,8 +85,8 @@ function row(key: HomeRowKey, preview: boolean) {
       return <NewOnSeeens />;
     case "might_know":
       return <MightKnow preview={preview} />;
-    case "local_bills":
-      return <LocalBills />;
+    case "looking":
+      return <LookingForShows />;
     case "worked_with":
       return <WorkedWith />;
   }

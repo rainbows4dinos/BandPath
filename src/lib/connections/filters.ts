@@ -54,8 +54,8 @@ export type DirectoryFilters = {
   noStatus: boolean;
   /** Only a label's own roster (#357): ?status=roster. Not a status, but it sits in the same menu. */
   roster: boolean;
-  /** Only bands up for local bills (#305): ?status=local_bills. In the same menu, like roster. */
-  localBills: boolean;
+  /** Only bands looking for shows (#409): ?status=looking. In the same menu, like roster. */
+  looking: boolean;
   /**
    * Everyone; or, in the archived view, only this band's own (what it added
    * or touched). The Directory shows everyone (#273).
@@ -96,7 +96,8 @@ export function readFilters(params: Params): DirectoryFilters {
     archived: first(params.archived) === "1" || view === "archived",
     noStatus: all(params.status).includes("none"),
     roster: all(params.status).includes("roster"),
-    localBills: all(params.status).includes("local_bills"),
+    // ?status=local_bills from before #409 still works.
+    looking: all(params.status).some((s) => s === "looking" || s === "local_bills"),
     scope: "all",
     missing: first(params.missing) in MISSING ? (first(params.missing) as Missing) : "",
     import: isUuid(first(params.import)) ? first(params.import).toLowerCase() : "",
@@ -110,7 +111,7 @@ export function hasFilters(f: DirectoryFilters) {
     f.statuses.length ||
     f.noStatus ||
     f.roster ||
-    f.localBills ||
+    f.looking ||
     f.scene ||
     f.town ||
     f.instrument ||

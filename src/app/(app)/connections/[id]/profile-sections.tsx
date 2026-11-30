@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { LocalBillsTag } from "@/components/local-bills-tag";
+import { LookingTag } from "@/components/looking-tag";
 import Link from "next/link";
 import { catalogNo } from "@/lib/connections/card";
 import { NextActionPanel } from "@/components/next-action-panel";
@@ -116,7 +116,7 @@ export function ProfileHeader({
           {claim?.joined && !claim.mine ? <span className="tag">Uses Seeens</span> : null}
           {c.kind === "group" && c.group_type === "band" ? (
             <Suspense fallback={null}>
-              <LocalBillsTag id={c.id} />
+              <LookingTag id={c.id} />
             </Suspense>
           ) : null}
           {isLabelMateWithUs ? <span className="tag">Label mate</span> : null}

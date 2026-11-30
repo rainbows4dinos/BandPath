@@ -12,7 +12,9 @@ import { ProfilePanel } from "@/components/profile/panel";
 import { NoWorkspace } from "@/components/no-workspace";
 import { BandNameField, InviteForm, MemberControls, PendingInviteActions } from "@/components/band-settings";
 import { PageLoader } from "@/components/metronome";
-import { LocalBillsToggle } from "@/components/local-bills-toggle";
+import { LookingForShows } from "@/components/looking-for-shows";
+import { todayISO } from "@/lib/outreach/labels";
+import { isLooking, lookingRange } from "@/lib/band/looking";
 
 export const metadata: Metadata = { title: "Band Settings · Seeens" };
 
@@ -52,11 +54,16 @@ async function Band() {
     supabase.rpc("invitable_bandmates", { p_workspace_id: ws }),
     loadRoster(),
   ]);
-  // Up for Local Bills (#305): bands only, once they have a page.
-  const { data: localBills } =
+  // Looking for Shows (#409): bands only, once they have a page.
+  const { data: looking } =
     membership.kind === "band" && us
-      ? await supabase.from("local_bills").select("since").eq("connection_id", us.id).maybeSingle()
+      ? await supabase
+          .from("looking_for_shows")
+          .select("open_from, open_until")
+          .eq("connection_id", us.id)
+          .maybeSingle()
       : { data: null };
+  const today = todayISO(new Date(), membership.timeZone);
   const tz = membership.timeZone;
 
   return (
@@ -102,11 +109,11 @@ async function Band() {
 
       {membership.kind === "band" && us ? (
         <ProfilePanel
-          id="band-local-bills"
-          title="Local Bills"
-          summary={localBills ? "Up for local bills" : "Not up for local bills"}
+          id="band-looking"
+          title="Looking for Shows"
+          summary={isLooking(looking, today) ? `Looking ${lookingRange(looking, today)}` : "Not looking"}
         >
-          <LocalBillsToggle initialSince={localBills?.since ?? null} />
+          <LookingForShows initial={looking} today={today} />
         </ProfilePanel>
       ) : null}
 
