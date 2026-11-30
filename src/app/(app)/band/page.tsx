@@ -12,6 +12,7 @@ import { ProfilePanel } from "@/components/profile/panel";
 import { NoWorkspace } from "@/components/no-workspace";
 import { BandNameField, InviteForm, MemberControls, PendingInviteActions } from "@/components/band-settings";
 import { PageLoader } from "@/components/metronome";
+import { LocalBillsToggle } from "@/components/local-bills-toggle";
 
 export const metadata: Metadata = { title: "Band Settings · Seeens" };
 
@@ -51,6 +52,11 @@ async function Band() {
     supabase.rpc("invitable_bandmates", { p_workspace_id: ws }),
     loadRoster(),
   ]);
+  // Up for Local Bills (#305): bands only, once they have a page.
+  const { data: localBills } =
+    membership.kind === "band" && us
+      ? await supabase.from("local_bills").select("since").eq("connection_id", us.id).maybeSingle()
+      : { data: null };
   const tz = membership.timeZone;
 
   return (
@@ -93,6 +99,16 @@ async function Band() {
           )}
         </p>
       </ProfilePanel>
+
+      {membership.kind === "band" && us ? (
+        <ProfilePanel
+          id="band-local-bills"
+          title="Local Bills"
+          summary={localBills ? "Up for local bills" : "Not up for local bills"}
+        >
+          <LocalBillsToggle initialSince={localBills?.since ?? null} />
+        </ProfilePanel>
+      ) : null}
 
       <ProfilePanel id="band-sharing" title="What You Share" summary={sharingSummary(shared, kept)}>
         <p>

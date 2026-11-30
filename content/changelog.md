@@ -11,6 +11,10 @@ for the bands using Seeens: what they can do now, not how it was built.
   notes, contacts) in examples.
 -->
 
+## 2026-11-29
+
+- **Up for Local Bills.** Tell promoters and touring bands you're up for opening slots or anchoring a local bill: Band Settings > Local Bills. Your page and Directory card say so, and the Directory's status menu has an **Up for Local Bills** filter.
+
 ## 2026-11-26
 
 - **Promoters can join.** Promoters can now be invited to claim their listing, like bands and labels. Their settings, invite page, and emails talk about promoting, not playing.
