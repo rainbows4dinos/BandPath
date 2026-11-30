@@ -1,5 +1,6 @@
 "use client";
 
+import { Choice } from "@/components/choice";
 import { useState, useTransition } from "react";
 import { offline } from "@/lib/offline";
 import { setNotActive, type NotActiveResult } from "@/lib/connections/sharing-actions";
@@ -31,16 +32,15 @@ export function NotActive({ id, initial }: { id: string; initial: boolean }) {
     : "Broke up, on a break, or stepped away? Every band sees it, and it can change back.";
   return (
     <div className="flex flex-col gap-2">
-      <label className="choice" title={hint}>
-        <input
-          type="checkbox"
-          checked={on}
-          disabled={pending}
-          onChange={(e) => change(e.target.checked)}
-          aria-describedby={`not-active-hint-${id}`}
-        />
-        <span>Not Active</span>
-      </label>
+      <Choice
+        title={hint}
+        checked={on}
+        disabled={pending}
+        onChange={(e) => change(e.target.checked)}
+        aria-describedby={`not-active-hint-${id}`}
+      >
+        Not Active
+      </Choice>
       <span id={`not-active-hint-${id}`} className="sr-only">
         {hint}
       </span>

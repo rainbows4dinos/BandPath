@@ -1,5 +1,6 @@
 "use client";
 
+import { Choice } from "@/components/choice";
 import { useState, useTransition } from "react";
 import { offline } from "@/lib/offline";
 import { setKeepPrivate, type SharingResult } from "@/lib/connections/sharing-actions";
@@ -47,16 +48,15 @@ export function KeepPrivate({
     (locked ? ` ${locked}.` : "");
   return (
     <>
-      <label className="choice" title={hint}>
-        <input
-          type="checkbox"
-          checked={on}
-          disabled={pending || Boolean(locked)}
-          onChange={(e) => change(e.target.checked)}
-          aria-describedby="keep-private-hint"
-        />
-        <span>Keep Private</span>
-      </label>
+      <Choice
+        title={hint}
+        checked={on}
+        disabled={pending || Boolean(locked)}
+        onChange={(e) => change(e.target.checked)}
+        aria-describedby="keep-private-hint"
+      >
+        Keep Private
+      </Choice>
       <span id="keep-private-hint" className="sr-only">
         {hint}
       </span>
