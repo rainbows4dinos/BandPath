@@ -24,7 +24,7 @@ export type Step = {
 // done before you got here (#355).
 //
 // When the step you're on gets done (#356), here or on the page its link
-// took you to, it stays put and says so, stamped Done, with Next Step to
+// took you to, it stays put and says so with a Done tag, and Next Step to
 // move on. This browser remembers the step you were on to tell.
 export function GettingStartedSteps({
   welcome,
@@ -126,7 +126,7 @@ export function GettingStartedSteps({
             {s.title}
           </h3>
           {justDone && s.done ? (
-            <span className="done-stamp" aria-hidden="true">
+            <span className="tag font-semibold" aria-hidden="true">
               Done
             </span>
           ) : null}
