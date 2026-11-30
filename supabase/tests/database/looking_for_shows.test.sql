@@ -45,7 +45,9 @@ select is((public.directory_page('7eaaaaaa-0000-0000-0000-0000000000a2', false, 
 
 -- A range that's ended doesn't count.
 reset role;
-update public.looking_for_shows set open_from = current_date - 20, open_until = current_date - 1;
+-- Yesterday where the viewing band is (Los Angeles, the default), not in UTC.
+update public.looking_for_shows set open_from = (now() at time zone 'America/Los_Angeles')::date - 20,
+  open_until = (now() at time zone 'America/Los_Angeles')::date - 1;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"7e222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
 select is(jsonb_array_length(public.directory_page('7eaaaaaa-0000-0000-0000-0000000000a2', false, p_looking => true) -> 'rows'), 0,
