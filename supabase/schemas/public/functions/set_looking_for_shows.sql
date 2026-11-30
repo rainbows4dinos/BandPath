@@ -12,13 +12,14 @@ CREATE OR REPLACE FUNCTION public.set_looking_for_shows (
   AS $function$
 declare
   v_listing uuid;
-  v_from date := coalesce(p_from, current_date);
+  v_today date;
+  v_from date;
 begin
   if p_workspace_id is null or p_workspace_id not in (select private.my_workspace_ids()) then
     raise exception 'not a member' using errcode = '42501';
   end if;
   -- The band's own page: the one it marked as us, or the listing it claimed.
-  select c.id into v_listing
+  select c.id, (now() at time zone w.time_zone)::date into v_listing, v_today
   from public.workspaces w
   join public.connections c on c.id = coalesce(
     (select u.id from public.connections u where u.workspace_id = w.id and u.is_us limit 1), w.listing_id)
@@ -26,11 +27,13 @@ begin
   if v_listing is null then
     raise exception 'no band listing' using errcode = 'check_violation';
   end if;
+  -- Today where the band is, not in UTC: a Portland evening is still today.
+  v_from := coalesce(p_from, v_today);
   if p_until is null then
     delete from public.looking_for_shows where connection_id = v_listing;
     return;
   end if;
-  if p_until < current_date or p_until < v_from or p_until > v_from + 366 then
+  if p_until < v_today or p_until < v_from or p_until > v_from + 366 then
     raise exception 'bad dates' using errcode = 'invalid_parameter_value';
   end if;
   insert into public.looking_for_shows (connection_id, workspace_id, open_from, open_until)
