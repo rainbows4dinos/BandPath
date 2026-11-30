@@ -119,6 +119,16 @@ export function formatMonth(day: string) {
   });
 }
 
+/** A date-only "2026-11-29" as "Nov 29, 2026", without a time zone shifting it a day. */
+export function formatDay(day: string) {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 export function formatDate(iso: string, timeZone = DEFAULT_TIME_ZONE) {
   return new Date(iso).toLocaleDateString("en-US", {
     month: "short",

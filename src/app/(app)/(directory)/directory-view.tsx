@@ -296,6 +296,7 @@ const EMPTY: DirectoryFilters = {
   archived: false,
   noStatus: false,
   roster: false,
+  localBills: false,
   scope: "all",
   missing: "",
   import: "",
@@ -361,6 +362,7 @@ function directoryHref(tab: Tab, f: DirectoryFilters) {
   f.statuses.forEach((st) => p.append("status", st));
   if (f.noStatus) p.set("status", "none");
   if (f.roster) p.set("status", "roster");
+  else if (f.localBills) p.set("status", "local_bills");
   if (f.scene) p.set("scene", f.scene);
   if (f.town) p.set("town", f.town);
   // Plays only means something where there are people.

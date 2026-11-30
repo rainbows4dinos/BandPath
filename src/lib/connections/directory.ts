@@ -178,6 +178,8 @@ export async function loadDirectoryPage(
     p_import: filters.import || undefined,
     // A label's own bands (#357); nothing for a band.
     p_roster: filters.roster || undefined,
+    // Up for Local Bills (#305).
+    p_local_bills: filters.localBills || undefined,
     // Avoid sorts last instead of hiding (#273).
     p_hide_avoid: false,
     p_after: after ?? undefined,
@@ -193,7 +195,7 @@ export async function loadDirectoryPage(
     ? await supabase
         .from("connections")
         .select(
-          "id, workspace_id, name, kind, person_roles, group_type, is_us, catalog_no, photo_path, photo_alt, attributes, inactive_since, added_by:workspaces!connections_workspace_id_fkey ( name ), band:connection_band_details ( status, played_together, notes ), localities ( name, region, region_code, country, country_code ), connection_scenes ( scene_id ), outreach_entries ( occurred_on, summary ), next_actions ( description, due_on ), incoming:affiliations!affiliations_workspace_id_to_connection_id_fkey ( kind, is_current, other:connections!affiliations_workspace_id_from_connection_id_fkey ( name, band:connection_band_details ( archived_at ) ) ), outgoing:affiliations!affiliations_workspace_id_from_connection_id_fkey ( kind, is_current, role, other:connections!affiliations_workspace_id_to_connection_id_fkey ( name, band:connection_band_details ( archived_at ) ) )",
+          "id, workspace_id, name, kind, person_roles, group_type, is_us, catalog_no, photo_path, photo_alt, attributes, inactive_since, local_bills ( since ), added_by:workspaces!connections_workspace_id_fkey ( name ), band:connection_band_details ( status, played_together, notes ), localities ( name, region, region_code, country, country_code ), connection_scenes ( scene_id ), outreach_entries ( occurred_on, summary ), next_actions ( description, due_on ), incoming:affiliations!affiliations_workspace_id_to_connection_id_fkey ( kind, is_current, other:connections!affiliations_workspace_id_from_connection_id_fkey ( name, band:connection_band_details ( archived_at ) ) ), outgoing:affiliations!affiliations_workspace_id_from_connection_id_fkey ( kind, is_current, role, other:connections!affiliations_workspace_id_to_connection_id_fkey ( name, band:connection_band_details ( archived_at ) ) )",
         )
         .in("id", ids)
         // Other bands' records too (#185), with this band's layer, plans, and outreach on them.
@@ -234,6 +236,7 @@ export async function loadDirectoryPage(
       workspace_id,
       added_by,
       inactive_since,
+      local_bills,
       ...rest
     } = d;
     // Current, unarchived members only, in name order.
@@ -252,6 +255,8 @@ export async function loadDirectoryPage(
           // Not Active (#335): first, so it's never missed.
           inactive_since ? "Not Active" : null,
           onRoster.has(rest.id) ? "On Roster" : null,
+          // Up for Local Bills (#305): the band said so.
+          local_bills ? "Up for Local Bills" : null,
           r.label_mate ? "Label mate" : null,
           r.shares_member ? "Shares a member" : null,
         ].filter((t): t is string => Boolean(t)),

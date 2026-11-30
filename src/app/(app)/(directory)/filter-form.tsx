@@ -60,7 +60,7 @@ export function FilterForm({
   // Plays (#140) is for people: on People and All, and only if anyone plays something.
   const showPlays = (tab === "people" || tab === "all") && (instruments.length > 0 || Boolean(f.instrument));
   const active = [
-    f.statuses.length || f.noStatus || f.roster,
+    f.statuses.length || f.noStatus || f.roster || f.localBills,
     f.scene,
     f.town,
     showPlays && f.instrument,
@@ -182,7 +182,17 @@ function FilterFields({
           id="f-status"
           name="status"
           className="field"
-          defaultValue={f.roster ? "roster" : f.noStatus ? "none" : f.statuses.length === 1 ? f.statuses[0] : ""}
+          defaultValue={
+            f.roster
+              ? "roster"
+              : f.localBills
+                ? "local_bills"
+                : f.noStatus
+                  ? "none"
+                  : f.statuses.length === 1
+                    ? f.statuses[0]
+                    : ""
+          }
         >
           {/* Everyone, Avoid last (#273). */}
           <option value="">Everyone</option>
@@ -195,6 +205,10 @@ function FilterFields({
           <option value="none">{NO_STATUS}</option>
           {/* A label's bands (#357): a shared fact, not a status, but this is where you'd look. */}
           {label || f.roster ? <option value="roster">On Our Roster</option> : null}
+          {/* Up for Local Bills (#305): bands that said so. For promoters, and bands routing a tour. */}
+          {tab === "bands" || tab === "all" || f.localBills ? (
+            <option value="local_bills">Up for Local Bills</option>
+          ) : null}
         </select>
       </span>
       <Combobox

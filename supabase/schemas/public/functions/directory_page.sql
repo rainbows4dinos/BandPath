@@ -22,7 +22,8 @@ CREATE OR REPLACE FUNCTION public.directory_page (
   p_space        text                       DEFAULT NULL::text,
   p_missing      text                       DEFAULT NULL::text,
   p_import       uuid                       DEFAULT NULL::uuid,
-  p_roster       boolean                    DEFAULT false
+  p_roster       boolean                    DEFAULT false,
+  p_local_bills  boolean                    DEFAULT false
 )
   RETURNS jsonb
   LANGUAGE sql
@@ -104,7 +105,9 @@ CREATE OR REPLACE FUNCTION public.directory_page (
         and (p_import is null or c.id = any (private.import_ids(p_import, p_workspace_id)))
         -- A label's own roster (#357): its current bands.
         and (not p_roster or c.id in (
-          select r.connection_id from public.label_roster(p_workspace_id) r where r.is_current)) as passes
+          select r.connection_id from public.label_roster(p_workspace_id) r where r.is_current))
+        -- Up for Local Bills (#305): bands that said so.
+        and (not p_local_bills or exists (select 1 from public.local_bills lb where lb.connection_id = c.id)) as passes
     from public.connections c
     cross join params pr
     left join public.localities loc on loc.id = c.locality_id
@@ -263,29 +266,29 @@ $function$;
 GRANT EXECUTE
   ON FUNCTION
     "public"."directory_page"(uuid, boolean, text, public.connection_status[], public.connection_status, public.connection_kind, public.group_type, public.person_role, uuid[],
-    uuid, boolean, jsonb, integer, boolean, text, text, text, text, text, boolean, text, text, uuid, boolean)
+    uuid, boolean, jsonb, integer, boolean, text, text, text, text, text, boolean, text, text, uuid, boolean, boolean)
   TO "authenticated";
 
 GRANT EXECUTE
   ON FUNCTION
     "public"."directory_page"(uuid, boolean, text, public.connection_status[], public.connection_status, public.connection_kind, public.group_type, public.person_role, uuid[],
-    uuid, boolean, jsonb, integer, boolean, text, text, text, text, text, boolean, text, text, uuid, boolean)
+    uuid, boolean, jsonb, integer, boolean, text, text, text, text, text, boolean, text, text, uuid, boolean, boolean)
   TO "service_role";
 
 REVOKE ALL
   ON FUNCTION
     "public"."directory_page"(uuid, boolean, text, public.connection_status[], public.connection_status, public.connection_kind, public.group_type, public.person_role, uuid[],
-    uuid, boolean, jsonb, integer, boolean, text, text, text, text, text, boolean, text, text, uuid, boolean)
+    uuid, boolean, jsonb, integer, boolean, text, text, text, text, text, boolean, text, text, uuid, boolean, boolean)
   FROM "postgres";
 
 GRANT EXECUTE
   ON FUNCTION
     "public"."directory_page"(uuid, boolean, text, public.connection_status[], public.connection_status, public.connection_kind, public.group_type, public.person_role, uuid[],
-    uuid, boolean, jsonb, integer, boolean, text, text, text, text, text, boolean, text, text, uuid, boolean)
+    uuid, boolean, jsonb, integer, boolean, text, text, text, text, text, boolean, text, text, uuid, boolean, boolean)
   TO "postgres";
 
 REVOKE ALL
   ON FUNCTION
     "public"."directory_page"(uuid, boolean, text, public.connection_status[], public.connection_status, public.connection_kind, public.group_type, public.person_role, uuid[],
-    uuid, boolean, jsonb, integer, boolean, text, text, text, text, text, boolean, text, text, uuid, boolean)
+    uuid, boolean, jsonb, integer, boolean, text, text, text, text, text, boolean, text, text, uuid, boolean, boolean)
   FROM PUBLIC, "anon";
