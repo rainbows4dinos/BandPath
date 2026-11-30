@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/components/date-field";
 import { noAutofill } from "@/lib/no-autofill";
 import { unstable_rethrow } from "next/navigation";
 import { offline } from "@/lib/offline";
@@ -53,6 +54,7 @@ export function NextActionPanel({
           current={current}
           members={members}
           me={me}
+          today={today}
           onDone={(saved) => {
             setEditing(false);
             if (saved) setMessage("Plan saved.");
@@ -107,12 +109,14 @@ function PlanForm({
   current,
   members,
   me,
+  today,
   onDone,
 }: {
   connectionId: string;
   current: Current;
   members: Member[];
   me: string;
+  today: string;
   onDone: (saved: boolean) => void;
 }) {
   const [state, formAction, pending] = useActionState<NextActionState, FormData>(
@@ -210,12 +214,13 @@ function PlanForm({
           <label htmlFor="na-due" className="label">
             Follow up on <span className="font-normal text-muted">(Optional)</span>
           </label>
-          <input
+          <DateField
             id="na-due"
             name="due_on"
-            type="date"
+            optional
+            placeholder="No date"
+            today={today}
             defaultValue={v.dueOn}
-            className="field"
             aria-invalid={errors.dueOn ? true : undefined}
             aria-describedby={errors.dueOn ? "na-due-error" : undefined}
           />

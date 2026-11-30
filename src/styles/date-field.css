@@ -1,0 +1,144 @@
+/* Date Field: our own calendar in a window, in place of the browser's.
+   Mono numbers on a square grid; the picked day inverts, like a Choice. */
+
+@layer components {
+  .date-field {
+    position: relative;
+  }
+  .date-trigger {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .date-trigger:hover {
+    background: var(--color-bg-hover);
+  }
+  .date-trigger[aria-expanded="true"] {
+    background: var(--color-bg-inverse);
+    color: var(--color-text-inverse);
+  }
+  .date-pop {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 4px);
+    left: 0;
+    padding: 12px;
+    width: max-content;
+  }
+  .date-pop-actions {
+    display: flex;
+    justify-content: space-between;
+    padding-top: 8px;
+    border-top: var(--stroke-hair) solid var(--color-border-subtle);
+    margin-top: 8px;
+  }
+
+  /* react-day-picker, unstyled, dressed in our tokens. */
+  .date-pop .rdp-root {
+    --cell: 36px;
+    font-family: var(--type-mono);
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .date-pop .rdp-months {
+    position: relative;
+  }
+  .date-pop .rdp-month_caption {
+    display: flex;
+    align-items: center;
+    height: var(--cell);
+    padding-left: 4px;
+  }
+  .date-pop .rdp-caption_label {
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .date-pop .rdp-nav {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+  }
+  .date-pop .rdp-button_previous,
+  .date-pop .rdp-button_next {
+    display: grid;
+    place-items: center;
+    width: var(--cell);
+    height: var(--cell);
+    border: var(--stroke-hair) solid var(--color-border-strong);
+    background: var(--color-bg-surface);
+    cursor: pointer;
+  }
+  .date-pop .rdp-button_next {
+    margin-left: -1px;
+  }
+  .date-pop .rdp-button_previous:hover:not(:disabled, [aria-disabled="true"]),
+  .date-pop .rdp-button_next:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--color-bg-inverse);
+    color: var(--color-text-inverse);
+  }
+  .date-pop .rdp-button_previous:is(:disabled, [aria-disabled="true"]),
+  .date-pop .rdp-button_next:is(:disabled, [aria-disabled="true"]) {
+    color: var(--color-text-secondary);
+    border-color: var(--color-border-subtle);
+    cursor: default;
+  }
+  .date-pop .rdp-month_grid {
+    border-collapse: collapse;
+    margin-top: 8px;
+  }
+  .date-pop .rdp-weekday {
+    height: 24px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 400;
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+  }
+  .date-pop .rdp-day {
+    width: var(--cell);
+    height: var(--cell);
+    padding: 0;
+    text-align: center;
+  }
+  .date-pop .rdp-day_button {
+    width: var(--cell);
+    height: var(--cell);
+    border: var(--stroke-hair) solid transparent;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+  }
+  .date-pop .rdp-day_button:hover:not(:disabled) {
+    border-color: var(--color-border-strong);
+    background: var(--color-bg-hover);
+  }
+  .date-pop .rdp-outside .rdp-day_button {
+    color: var(--color-text-secondary);
+  }
+  /* Today: underlined, like a mark made by hand. */
+  .date-pop .rdp-today .rdp-day_button {
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+  .date-pop .rdp-selected .rdp-day_button {
+    background: var(--color-bg-inverse);
+    color: var(--color-text-inverse);
+    border-color: var(--color-border-strong);
+    font-weight: 600;
+  }
+  .date-pop .rdp-disabled .rdp-day_button {
+    color: var(--color-border-subtle);
+    cursor: default;
+  }
+  .date-pop .rdp-hidden {
+    visibility: hidden;
+  }
+}

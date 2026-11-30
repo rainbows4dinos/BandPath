@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/components/date-field";
 import { noAutofill } from "@/lib/no-autofill";
 import { unstable_rethrow } from "next/navigation";
 import { offline } from "@/lib/offline";
@@ -160,13 +161,12 @@ export function LogForm({
             <label htmlFor="o-date" className="label">
               When
             </label>
-            <input
+            <DateField
               id="o-date"
               name="occurred_on"
-              type="date"
               max={today}
+              today={today}
               defaultValue={v.occurredOn}
-              className="field"
               autoFocus
               aria-invalid={errors.occurredOn ? true : undefined}
               aria-describedby={errors.occurredOn ? "o-date-error" : undefined}
