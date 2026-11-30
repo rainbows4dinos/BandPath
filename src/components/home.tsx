@@ -261,13 +261,10 @@ export async function NewOnSeeens() {
   if (!membership) return null;
   const ws = membership.workspaceId;
   const [supabase, us] = await Promise.all([createClient(), getUsConnection()]);
-  const [{ data: towns }, { data: home }, { data: recent }] = await Promise.all([
-    supabase.from("localities").select("place_id").eq("workspace_id", ws).not("place_id", "is", null),
-    // Our own town counts even before we've added anything (a band that just
-    // claimed its listing).
-    us
-      ? supabase.from("connections").select("localities ( place_id )").eq("id", us.id).maybeSingle()
-      : Promise.resolve({ data: null }),
+  // Our own town counts even before we've added anything (a band that just
+  // claimed its listing).
+  const [known, { data: recent }] = await Promise.all([
+    ourTowns(supabase, ws, us?.id),
     supabase
       .from("connections")
       .select(
@@ -280,8 +277,6 @@ export async function NewOnSeeens() {
       .order("created_at", { ascending: false })
       .limit(40),
   ]);
-  const known = new Set((towns ?? []).map((t) => t.place_id));
-  if (home?.localities?.place_id) known.add(home.localities.place_id);
   const untouched = (recent ?? []).filter((c) => {
     // Not our own listing (a claimed one lives with the band that added it).
     if (c.id === us?.id) return false;
@@ -402,6 +397,112 @@ export async function MightKnow({ preview = false }: { preview?: boolean }) {
       <div className="window px-4">
         <SuggestedBands bands={data.slice(0, 4)} />
       </div>
+    </section>
+  );
+}
+
+// The towns this band knows (where its listings are, and its own), as place
+// ids, so "near you" means the same thing across Home.
+async function ourTowns(supabase: Awaited<ReturnType<typeof createClient>>, ws: string, usId: string | undefined) {
+  const [{ data: towns }, { data: home }] = await Promise.all([
+    supabase.from("localities").select("place_id").eq("workspace_id", ws).not("place_id", "is", null),
+    usId
+      ? supabase.from("connections").select("localities ( place_id )").eq("id", usId).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  const known = new Set((towns ?? []).map((t) => t.place_id));
+  if (home?.localities?.place_id) known.add(home.localities.place_id);
+  return known;
+}
+
+// Up for Local Bills (#305): bands that said so, near you first. A promoter's
+// Home leads with it (#304).
+export async function LocalBills() {
+  const membership = await getMembership();
+  if (!membership) return null;
+  const [supabase, us] = await Promise.all([createClient(), getUsConnection()]);
+  const [known, { data }] = await Promise.all([
+    ourTowns(supabase, membership.workspaceId, us?.id),
+    supabase
+      .from("local_bills")
+      .select(
+        "since, connections!inner ( id, name, kind, group_type, person_roles, photo_path, inactive_since, merged_into, localities ( name, region, region_code, country, country_code, place_id ) )",
+      )
+      .order("since", { ascending: false })
+      .limit(60),
+  ]);
+  const bands = (data ?? [])
+    .map((r) => r.connections)
+    .filter((c) => c && c.id !== us?.id && !c.inactive_since && !c.merged_into);
+  if (!bands.length) return null;
+  const near = bands.filter((c) => c.localities?.place_id && known.has(c.localities.place_id));
+  const shown = [...near, ...bands.filter((c) => !near.includes(c))].slice(0, 12);
+  return (
+    <section aria-labelledby="home-local-bills" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h2 id="home-local-bills" className="display-s flex items-center gap-2">
+          Up for Local Bills <span className="text-muted">({near.length || bands.length})</span>
+        </h2>
+        <Link href="/directory?status=local_bills" className="link text-sm">
+          View in the Directory
+        </Link>
+      </div>
+      <ul className="home-shelf">
+        {shown.map((c) => (
+          <li key={c.id}>
+            <a href={`/connections/${c.id}`} className="home-shelf-item">
+              <Print name={c.name} path={c.photo_path} size="m" />
+              <span className="block truncate text-sm font-medium">{c.name}</span>
+              <span className="caption block truncate">{formatLocality(c.localities as Place) ?? formatType(c)}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+// A promoter's Worked With (#304): the bands and venues it marked as worked
+// with (played together, in a band's words), bands first.
+export async function WorkedWith() {
+  const membership = await getMembership();
+  if (!membership || membership.kind !== "promoter") return null;
+  const supabase = await createClient();
+  const { data: marked } = await supabase
+    .from("connection_band_details")
+    .select("connection_id")
+    .eq("workspace_id", membership.workspaceId)
+    .eq("played_together", true)
+    .is("archived_at", null);
+  const ids = (marked ?? []).map((m) => m.connection_id);
+  const { data: rows } = ids.length
+    ? await supabase
+        .from("connections")
+        .select(
+          "id, name, kind, group_type, person_roles, photo_path, localities ( name, region, region_code, country, country_code )",
+        )
+        .in("id", ids)
+        .is("merged_into", null)
+        .order("name")
+    : { data: [] };
+  const all = [...(rows ?? [])].sort((a, b) => Number(b.group_type === "band") - Number(a.group_type === "band"));
+  if (!all.length) return null;
+  return (
+    <section aria-labelledby="home-worked-with" className="flex flex-col gap-3">
+      <h2 id="home-worked-with" className="display-s flex items-center gap-2">
+        Worked With <span className="text-muted">({all.length})</span>
+      </h2>
+      <ul className="home-shelf">
+        {all.slice(0, 12).map((c) => (
+          <li key={c.id}>
+            <a href={`/connections/${c.id}`} className="home-shelf-item">
+              <Print name={c.name} path={c.photo_path} size="m" />
+              <span className="block truncate text-sm font-medium">{c.name}</span>
+              <span className="caption block truncate">{formatType(c)}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

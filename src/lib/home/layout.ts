@@ -5,7 +5,7 @@ import type { WorkspaceKind } from "@/lib/band/kind";
 
 export const HOME_ROWS = [
   // A label's bands lead its Home (#357).
-  { key: "roster", label: "Roster", labelOnly: true },
+  { key: "roster", label: "Roster", only: ["label"] },
   { key: "up_next", label: "Up Next" },
   { key: "homies", label: "Homies" },
   { key: "lets_play", label: "Both Down" },
@@ -13,7 +13,17 @@ export const HOME_ROWS = [
   { key: "might_know", label: "Bands You Might Know" },
   // Added with #313, so it goes last for anyone who already knows Home.
   { key: "prospect", label: "Down to Play" },
-] as const;
+  // Bands that are up for local bills (#305), near you first. Everyone has
+  // it; a promoter's Home leads with it (#304).
+  { key: "local_bills", label: "Up for Local Bills" },
+  // A promoter's bands and venues it's worked with (#304).
+  { key: "worked_with", label: "Worked With", only: ["promoter"] },
+] as const satisfies readonly { key: string; label: string; only?: readonly WorkspaceKind[] }[];
+
+// Where a kind's Home starts, before the rest in the order above.
+const LEADS: Partial<Record<WorkspaceKind, readonly string[]>> = {
+  promoter: ["local_bills", "worked_with"],
+};
 
 export type HomeRowKey = (typeof HOME_ROWS)[number]["key"];
 export type HomeLayout = { shown: HomeRowKey[]; hidden: HomeRowKey[] };
@@ -23,7 +33,9 @@ const isKey = (k: string): k is HomeRowKey => KEYS.has(k);
 
 /** The rows this kind of workspace has, in the default order. */
 export function rowsFor(kind: WorkspaceKind) {
-  return HOME_ROWS.filter((r) => kind === "label" || !("labelOnly" in r && r.labelOnly));
+  const rows = HOME_ROWS.filter((r) => !("only" in r) || (r.only as readonly WorkspaceKind[]).includes(kind));
+  const lead = LEADS[kind] ?? [];
+  return [...lead.flatMap((k) => rows.filter((r) => r.key === k)), ...rows.filter((r) => !lead.includes(r.key))];
 }
 
 /**

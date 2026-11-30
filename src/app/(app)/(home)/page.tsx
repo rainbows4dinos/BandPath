@@ -6,7 +6,16 @@ import { HomeArrange, HomeRow } from "@/components/arrange-home";
 import { HOME_ROWS, isDefault, type HomeRowKey } from "@/lib/home/layout";
 import { loadHomeLayout } from "@/lib/home/queries";
 import { GettingStarted } from "@/components/getting-started";
-import { HomeHeader, MightKnow, NewOnSeeens, Roster, StatusShelf, UpNext } from "@/components/home";
+import {
+  HomeHeader,
+  LocalBills,
+  MightKnow,
+  NewOnSeeens,
+  Roster,
+  StatusShelf,
+  UpNext,
+  WorkedWith,
+} from "@/components/home";
 import { NoWorkspace } from "@/components/no-workspace";
 import { PageLoader } from "@/components/metronome";
 import { DIRECTORY_PARAMS, oldNetworkLink } from "@/lib/connections/old-links";
@@ -76,6 +85,10 @@ function row(key: HomeRowKey, preview: boolean) {
       return <NewOnSeeens />;
     case "might_know":
       return <MightKnow preview={preview} />;
+    case "local_bills":
+      return <LocalBills />;
+    case "worked_with":
+      return <WorkedWith />;
   }
 }
 
