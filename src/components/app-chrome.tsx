@@ -1,3 +1,5 @@
+import { gettingStartedPutAway } from "@/components/getting-started";
+import { restoreGettingStarted } from "@/lib/onboarding/actions";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowsHorizontal, Checkmark } from "@carbon/icons-react";
@@ -124,7 +126,11 @@ async function Account({ layout = "row" }: { layout?: "row" | "menu" }) {
     ? (await getMemberships().catch(() => [])).filter((m) => m.workspaceId !== membership.workspaceId)
     : [];
   const us = membership ? await getUsConnection() : null;
-  const { data: appAdmin } = await (await createClient()).rpc("is_app_admin");
+  const [{ data: appAdmin }, putAway] = await Promise.all([
+    (await createClient()).rpc("is_app_admin"),
+    // Put away with steps left: offer it back (#356).
+    membership ? gettingStartedPutAway().catch(() => false) : false,
+  ]);
   const name = membership?.displayName ?? user.email ?? "you";
   const words = kindWords(membership?.kind ?? "band");
   // "Band", "Labels", or "Bands and Promoters" when you're in more than one kind (#298).
@@ -207,6 +213,13 @@ async function Account({ layout = "row" }: { layout?: "row" | "menu" }) {
       ) : null}
       <div className="menu-group">
         <p className="caption">Seeens</p>
+        {putAway ? (
+          <form action={restoreGettingStarted}>
+            <button type="submit" className="nav-chip menu-item">
+              Getting Started
+            </button>
+          </form>
+        ) : null}
         <Link href="/help" className="nav-chip menu-item">
           Help
         </Link>

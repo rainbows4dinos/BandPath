@@ -43,10 +43,25 @@ const loadProgress = cache(async (asked: boolean) => {
   const p: Progress = preview
     ? { ...saved, dismissed: false, listing_filled: false, members: 1, invited: false, network: 0, linked: false }
     : saved;
-  const done = p.network >= NETWORK_GOAL && p.listing_filled && p.linked && (p.members > 1 || p.invited);
-  if (p.dismissed || done) return null;
+  if (p.dismissed || complete(p)) return null;
   return { membership, supabase, preview, p };
 });
+
+const complete = (p: Progress) =>
+  p.network >= NETWORK_GOAL && p.listing_filled && p.linked && (p.members > 1 || p.invited);
+
+/**
+ * Put away with steps still left (#356): the account menu offers it back.
+ * Not cached with loadProgress, which treats put away as nothing to show.
+ */
+export async function gettingStartedPutAway() {
+  const membership = await getMembership();
+  if (!membership) return false;
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("getting_started", { p_workspace_id: membership.workspaceId });
+  const p = data as Progress | null;
+  return Boolean(p?.dismissed && !complete(p));
+}
 
 /** Whether Getting Started is on Home right now. */
 export async function gettingStartedShows(preview = false) {
@@ -133,16 +148,20 @@ export async function GettingStarted({ preview: asked = false }: { preview?: boo
         welcome={`Welcome to ${band}! Seeens is a shared map of the bands, venues, and people in your scene.`}
         note={preview ? `Admin preview: what a new ${words.noun} sees. Nothing you pick here saves.` : null}
         steps={steps}
+        storageKey={`getting-started:${membership.workspaceId}`}
         putAway={
           preview ? (
             <Link href="/" className="action-link link text-sm text-muted">
               Close Preview
             </Link>
           ) : (
-            <form action={dismissGettingStarted}>
-              <button type="submit" className="action-link link text-sm text-muted">
+            <form action={dismissGettingStarted} className="flex flex-col items-end gap-1">
+              <button type="submit" className="action-link link text-sm text-muted" aria-describedby="gs-put-away">
                 Put This Away
               </button>
+              <span id="gs-put-away" className="caption text-muted">
+                Bring it back from the account menu.
+              </span>
             </form>
           )
         }

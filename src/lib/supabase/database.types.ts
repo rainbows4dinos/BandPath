@@ -1554,6 +1554,7 @@ export type Database = {
       rename_band: { Args: { p_name: string; p_workspace_id: string }; Returns: undefined };
       renew_band_invite: { Args: { p_invite_id: string }; Returns: string };
       renew_invite_link: { Args: { p_invite_id: string }; Returns: string };
+      restore_getting_started: { Args: { p_workspace_id: string }; Returns: undefined };
       revoke_invite: { Args: { p_invite_id: string }; Returns: undefined };
       revoke_moderator: { Args: { p_user_id: string }; Returns: undefined };
       role_instruments: { Args: { p_role: string }; Returns: string[] };
