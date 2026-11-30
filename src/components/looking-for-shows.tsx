@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/components/date-field";
 import { useState, useTransition } from "react";
 import { Choice } from "@/components/choice";
 import { setLookingForShows } from "@/lib/band/looking-actions";
@@ -77,25 +78,19 @@ export function LookingForShows({ initial, today }: { initial: Looking | null; t
             <label htmlFor="looking-from" className="label">
               From
             </label>
-            <input
-              id="looking-from"
-              type="date"
-              className="field"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-            />
+            <DateField id="looking-from" value={from} today={today} onChange={setFrom} />
           </div>
           <div className="flex flex-col gap-2">
             <label htmlFor="looking-until" className="label">
               Until
             </label>
-            <input
+            <DateField
               id="looking-until"
-              type="date"
-              className="field"
               value={until}
+              today={today}
               min={today}
-              onChange={(e) => setUntil(e.target.value)}
+              max={addDays(from, MAX_DAYS)}
+              onChange={setUntil}
               aria-invalid={rangeError ? true : undefined}
               aria-describedby={rangeError ? "looking-error" : undefined}
             />

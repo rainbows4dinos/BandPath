@@ -13,6 +13,7 @@ for the bands using Seeens: what they can do now, not how it was built.
 
 ## 2026-11-29
 
+- **A better date picker.** Dates (when you reached out, follow-ups, Looking for Shows) open a Seeens calendar with the weekday shown, instead of your browser's.
 - **Looking for Shows, with dates.** Up for Local Bills is now **Looking for Shows**: say you're looking, and between which dates (Band Settings > Looking for Shows). It turns itself off when the dates end. Your page, Directory card, and Home row show the dates, and the Directory filter only counts bands still looking. If you'd said you were up for local bills, you're looking for the next 60 days.
 - **Home for promoters, and Up for Local Bills on Home.** Home has an **Up for Local Bills** row: bands that are up for it, near you first. A promoter's Home leads with it, then **Worked With**: the bands and venues it's worked with. Bands find the new row at the bottom of Home, and can move it with Customize Home.
 - **Up for Local Bills.** Tell promoters and touring bands you're up for opening slots or anchoring a local bill: Band Settings > Local Bills. Your page and Directory card say so, and the Directory's status menu has an **Up for Local Bills** filter.
