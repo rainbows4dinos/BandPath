@@ -144,7 +144,8 @@ export function copy(source: HTMLCanvasElement, target: HTMLCanvasElement, s: Co
   gl.uniform1f(u.mis, Math.round((s.offset * Math.max(source.width, source.height)) / 600));
   gl.uniform1f(u.seed, s.seed % 1000);
   gl.uniform1f(u.plateOn, s.plate === "none" ? 0 : 1);
-  gl.uniform3fv(u.plate, PLATE_RGB[s.plate]);
+  // An unknown plate copies with no plate rather than failing (#415).
+  gl.uniform3fv(u.plate, PLATE_RGB[s.plate] ?? PLATE_RGB.none);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   out.drawImage(canvas, 0, 0);
 }

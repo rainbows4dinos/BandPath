@@ -88,7 +88,7 @@ async function NewConnection({ searchParams }: { searchParams: PageProps<"/add">
       create={{
         workspaceId: membership.workspaceId,
         candidates,
-        photoDefaults: defaultSettings(initial.status as ConnectionStatus, initial.isUs),
+        photoDefaults: defaultSettings((initial.status || null) as ConnectionStatus | null, initial.isUs),
       }}
     />
   );

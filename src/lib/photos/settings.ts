@@ -1,4 +1,4 @@
-import type { ConnectionStatus } from "@/lib/connections/labels";
+import type { ConnectionStatus } from "../connections/labels.ts";
 
 // Copier settings (#37), saved with each photo so it can be re-copied later.
 // Shared by the browser copier and the server action that saves them.
@@ -36,13 +36,15 @@ const STATUS_PLATE: Record<ConnectionStatus, Plate> = {
   avoid: "none",
 };
 
-export function defaultSettings(status: ConnectionStatus | null, isUs: boolean): CopierSettings {
-  // No status (#192) takes the clear plate, like retired Heard Of.
+export function defaultSettings(status: ConnectionStatus | "" | null, isUs: boolean): CopierSettings {
+  // No status (#192) takes the clear plate, like retired Heard Of. The Add
+  // form's "no status" is "" (#415): anything that isn't a status gets the
+  // clear plate too, never no plate at all.
   return {
     exposure: 0,
     contrast: 2.4,
     grit: 0.5,
-    plate: isUs ? "none" : STATUS_PLATE[status ?? "neutral"],
+    plate: isUs || !status ? "none" : (STATUS_PLATE[status] ?? "none"),
     offset: DEFAULT_OFFSET,
     seed: 3,
   };
