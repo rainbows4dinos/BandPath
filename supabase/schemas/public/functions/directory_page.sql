@@ -86,7 +86,14 @@ CREATE OR REPLACE FUNCTION public.directory_page (
         and (p_person_role is null or p_person_role = any (c.person_roles))
         and (p_scene_ids is null or exists (
           select 1 from public.connection_scenes cs
-          where cs.connection_id = c.id and cs.scene_id = any (p_scene_ids)))
+          where cs.connection_id = c.id and cs.scene_id = any (p_scene_ids))
+          -- Venues (#414): a venue belongs to a place, not a genre, so a
+          -- scene with a town also shows every venue based in that town.
+          or (c.group_type = 'venue' and loc.id is not null and exists (
+            select 1 from public.scenes s
+            join public.localities sl on sl.id = s.locality_id
+            where s.id = any (p_scene_ids) and s.workspace_id = p_workspace_id
+              and coalesce(sl.place_id::text, sl.id::text) = coalesce(loc.place_id::text, loc.id::text))))
         and (p_town is null or coalesce(loc.place_id::text, loc.id::text) = pr.town_key)
         -- Plays (#140): an instrument in any of their band roles, now or before.
         and (p_instrument is null or exists (

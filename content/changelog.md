@@ -14,6 +14,7 @@ for the bands using Seeens: what they can do now, not how it was built.
 ## 2026-12-05
 
 - **Adding a photo on Add works again.** Since November 20, putting a photo in the Photo Copier while adding a listing (pasted, chosen, or dragged in) sent the page to "That didn't load" and lost what you'd typed. Fixed. And if the copier ever does jam, it says so in its own window and your form stays put.
+- **A town's scene shows its venues.** Filter the directory by a scene that has a town (Portland, say) and you'll see every venue based there, tagged or not. Any genre can play a venue, so venues go by place. Bands and people still show when they're tagged with the scene.
 
 ## 2026-11-29
 

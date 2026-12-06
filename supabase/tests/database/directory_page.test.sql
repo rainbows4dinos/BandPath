@@ -9,7 +9,7 @@ create temp table tc as select * from public.connections with no data;
 alter table tc add column status public.connection_status, add column played_together boolean,
   add column notes text, add column email text, add column phone text, add column archived_at timestamptz;
 
-select plan(32);
+select plan(34);
 
 -- Only this file's records: other data in the database (the local seed, say)
 -- would show up as shared. Rolled back with the rest.
@@ -176,6 +176,20 @@ select is((public.directory_page('d9aaaaaa-0000-0000-0000-0000000000a1', true, p
 -- Another band's directory stays out of reach.
 select is(pg_temp.names(public.directory_page('d9bbbbbb-0000-0000-0000-0000000000b2', false)),
   '{}'::text[], 'no rows from a workspace you are not in');
+
+-- Venues by town (#414): give the scene a town and move Cats there. Cats
+-- shows untagged; bees, a Portland band with no tag, still doesn't.
+reset role;
+update public.scenes set locality_id = 'd9100000-0000-0000-0000-000000000001' where id = 'd9200000-0000-0000-0000-000000000001';
+update public.connections set locality_id = 'd9100000-0000-0000-0000-000000000001' where id = 'd9c00000-0000-0000-0000-000000000004';
+set local role authenticated;
+select is(pg_temp.names(public.directory_page('d9aaaaaa-0000-0000-0000-0000000000a1', false, p_scene_ids => '{d9200000-0000-0000-0000-000000000001}')),
+  array['Ants', 'Cats', 'Dogs'], 'a scene with a town shows venues based there, untagged; bands still need the tag (#414)');
+reset role;
+update public.scenes set locality_id = 'd9100000-0000-0000-0000-000000000002' where id = 'd9200000-0000-0000-0000-000000000001';
+set local role authenticated;
+select is(pg_temp.names(public.directory_page('d9aaaaaa-0000-0000-0000-0000000000a1', false, p_scene_ids => '{d9200000-0000-0000-0000-000000000001}')),
+  array['Ants', 'Dogs'], 'venues in another town stay out (#414)');
 
 select * from finish();
 rollback;
