@@ -11,6 +11,10 @@ for the bands using Seeens: what they can do now, not how it was built.
   notes, contacts) in examples.
 -->
 
+## 2026-12-05
+
+- **Adding a photo on Add works again.** Since November 20, putting a photo in the Photo Copier while adding a listing (pasted, chosen, or dragged in) sent the page to "That didn't load" and lost what you'd typed. Fixed. And if the copier ever does jam, it says so in its own window and your form stays put.
+
 ## 2026-11-29
 
 - **Getting Started says when a step is done.** Finish the step you're on and it stays put, marked Done, with Next Step to move on. Put it away and you can bring it back from the account menu, under Seeens.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { Component, useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { offline } from "@/lib/offline";
 import {
@@ -116,9 +116,40 @@ export function PhotoCopier(props: PhotoProps & { open: boolean; onClose: () => 
         if (e.target === e.currentTarget) e.currentTarget.close();
       }}
     >
-      {open ? <CopierBody {...props} /> : null}
+      {open ? (
+        <CopierBoundary onClose={() => dialog.current?.close()}>
+          <CopierBody {...props} />
+        </CopierBoundary>
+      ) : null}
     </dialog>
   );
+}
+
+// If the copier fails (#415), it says so inside its own window, and the page
+// behind it (on Add, everything typed so far) stays as it was. Without this,
+// an error in the copier took the whole page to "That didn't load."
+class CopierBoundary extends Component<{ children: ReactNode; onClose: () => void }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: unknown) {
+    console.error("Photo Copier error", error);
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="flex flex-col gap-4 p-4" role="alert">
+        <h2 className="display-s">The Photo Copier jammed.</h2>
+        <p className="text-muted">Nothing you typed is lost. Close it and try again, or try a different photo.</p>
+        <div className="dialog-actions">
+          <button type="button" className="button-primary" onClick={this.props.onClose}>
+            Close
+          </button>
+        </div>
+      </div>
+    );
+  }
 }
 
 function CopierBody({
