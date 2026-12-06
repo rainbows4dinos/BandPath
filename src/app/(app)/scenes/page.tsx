@@ -159,7 +159,12 @@ function SceneRow({ scene, total, hasChildren }: { scene: SceneItem; total: numb
           {scene.name}
         </Link>
         <span className="text-sm text-muted">
-          {[place, `${total} ${total === 1 ? "listing" : "listings"}${hasChildren ? " across its scenes" : ""}`]
+          {[
+            place,
+            `${total} ${total === 1 ? "listing" : "listings"}${hasChildren ? " across its scenes" : ""}`,
+            // Venues (#414): the directory also shows every venue in the scene's town.
+            place ? "plus venues in town" : null,
+          ]
             .filter(Boolean)
             .map((t) => ` · ${t}`)
             .join("")}
